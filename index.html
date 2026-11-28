@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
@@ -18,86 +18,581 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <style>
-        :root {
-            --app-bg: #f4f6f9; --card-bg: #ffffff; --input-bg: #f8fafc; --input-border: #e2e8f0;
-            --text-main: #0f172a; --text-muted: #64748b; --primary: #2563eb; --primary-glow: rgba(37, 99, 235, 0.15);
-            --card-shadow: 0 8px 24px rgba(0,0,0,0.04); --nav-bg: rgba(255,255,255,0.85); --segmented-bg: #e2e8f0; --success-color: #10b981;
-        }
-        [data-bs-theme="dark"] {
-            --app-bg: #0f172a; --card-bg: #1e293b; --input-bg: #0f172a; --input-border: #334155;
-            --text-main: #f8fafc; --text-muted: #94a3b8; --primary: #3b82f6; --primary-glow: rgba(59, 130, 246, 0.15);
-            --card-shadow: 0 8px 24px rgba(0,0,0,0.4); --nav-bg: rgba(30,41,59,0.85); --segmented-bg: #334155;
-        }
+/**
+ * Financial Command Center - Modern Design System & Visual Hierarchy
+ * Glassmorphism, Micro-Interactions, Mobile Thumb-Friendly Ergonomics, Dynamic Dark/Light Theme
+ */
 
-        body { font-family: 'Inter', sans-serif; background-color: var(--app-bg); color: var(--text-main); padding-bottom: 85px; padding-top: env(safe-area-inset-top, 12px); transition: background-color 0.3s ease, color 0.3s ease; -webkit-font-smoothing: antialiased; overscroll-behavior-y: contain; }
-        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        input[type=number] { -moz-appearance: textfield; }
+:root {
+  /* Brand Primary */
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-rgb: 79, 70, 229;
+  --primary-glow: rgba(79, 70, 229, 0.2);
+  --primary-subtle: rgba(79, 70, 229, 0.08);
 
-        .premium-card { background-color: var(--card-bg); border-radius: 20px; box-shadow: var(--card-shadow); border: 1px solid rgba(128,128,128,0.05); padding: 14px 18px; transition: all 0.3s ease; }
-        .section-header { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+  /* Functional Accents */
+  --success: #10b981;
+  --success-glow: rgba(16, 185, 129, 0.2);
+  --success-bg: rgba(16, 185, 129, 0.1);
+  --warning: #f59e0b;
+  --warning-glow: rgba(245, 158, 11, 0.2);
+  --danger: #ef4444;
+  --danger-glow: rgba(239, 68, 68, 0.2);
+  --info: #06b6d4;
 
-        .segmented-control { display: flex; background-color: var(--segmented-bg); border-radius: 12px; padding: 4px; margin-bottom: 12px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-        .segmented-control::-webkit-scrollbar { display: none; }
-        .segmented-control input[type="radio"] { display: none; }
-        .segmented-control label { flex: 1; text-align: center; padding: 8px 12px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); border-radius: 8px; cursor: pointer; transition: all 0.2s ease; margin: 0; }
-        .segmented-control input[type="radio"]:checked + label { background-color: var(--card-bg); color: var(--text-main); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  /* Neutrals (Light Theme Default) */
+  --app-bg: #f8fafc;
+  --card-bg: #ffffff;
+  --card-secondary: #f1f5f9;
+  --input-bg: #f8fafc;
+  --input-border: #e2e8f0;
+  --input-focus-border: #6366f1;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-subtle: rgba(0, 0, 0, 0.06);
 
-        .form-floating > .form-control, .form-floating > .form-select { background-color: var(--input-bg); border: 1.5px solid var(--input-border); border-radius: 12px; color: var(--text-main); font-weight: 500; height: 54px; min-height: 54px; padding-top: 1.2rem; padding-bottom: 0.2rem; font-size: 0.95rem; transition: all 0.2s ease; }
-        .form-floating > label { padding: 0.8rem 0.75rem; color: var(--text-muted); font-weight: 500; font-size: 0.85rem; }
-        .form-floating > .form-control:focus ~ label, .form-floating > .form-control:not(:placeholder-shown) ~ label, .form-floating > .form-select ~ label { opacity: 0.75; transform: scale(0.85) translateY(-0.8rem) translateX(0.15rem); }
-        .form-control:focus, .form-select:focus { background-color: var(--card-bg); border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
-        .is-fetched { color: var(--text-muted) !important; background-color: rgba(128, 128, 128, 0.08) !important; border-color: transparent !important; }
+  /* Glassmorphism & Elevation */
+  --nav-bg: rgba(255, 255, 255, 0.88);
+  --segmented-bg: #e2e8f0;
+  --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+  --card-shadow-hover: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 10px 10px -5px rgba(15, 23, 42, 0.04);
+  --glow-shadow: 0 0 20px rgba(79, 70, 229, 0.18);
+}
 
-        .date-input-wrapper { background-color: var(--input-bg); border: 1.5px solid var(--input-border); border-radius: 12px; display: flex; align-items: center; height: 54px; position: relative; transition: all 0.2s ease; }
-        .date-input-wrapper:focus-within { background-color: var(--card-bg); border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
-        .date-input-wrapper input { background: transparent; border: none; color: var(--text-main); font-weight: 600; font-size: 1rem; text-align: center; outline: none; width: 50%; height: 100%; padding-top: 12px; }
-        .date-floating-label { position: absolute; top: 4px; left: 12px; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+[data-bs-theme="dark"] {
+  --primary: #818cf8;
+  --primary-hover: #6366f1;
+  --primary-rgb: 129, 140, 248;
+  --primary-glow: rgba(129, 140, 248, 0.25);
+  --primary-subtle: rgba(129, 140, 248, 0.12);
 
-        .btn-submit { background-color: var(--text-main); color: var(--card-bg); border: none; border-radius: 14px; height: 52px; font-weight: 600; font-size: 1rem; margin-top: 6px; }
-        .btn-reset { color: var(--text-muted); background: transparent; border: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; transition: all 0.2s ease; }
-        .btn-reset:active { background: var(--input-border); }
+  --app-bg: #090d16;
+  --card-bg: #111827;
+  --card-secondary: #1a2234;
+  --input-bg: #0d131f;
+  --input-border: #1f293d;
+  --input-focus-border: #818cf8;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-subtle: rgba(255, 255, 255, 0.08);
 
-        .insight-card { border-radius: 18px; padding: 20px; border: none; position: relative; overflow: hidden; color: white; height: 100%; }
-        .insight-card-blue { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
-        .insight-card-emerald { background: linear-gradient(135deg, #064e3b 0%, #10b981 100%); }
-        .insight-card-purple { background: linear-gradient(135deg, #6b21a8 0%, #a855f7 100%); padding: 16px; }
-        .insight-card-amber { background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%); padding: 16px; }
-        .insight-card-red { background: linear-gradient(135deg, #991b1b 0%, #ef4444 100%); padding: 16px; }
-        .insight-card .bg-icon { position: absolute; right: -5px; bottom: -15px; font-size: 100px; opacity: 0.1; transform: rotate(-15deg); }
+  --nav-bg: rgba(17, 24, 39, 0.85);
+  --segmented-bg: #1e293b;
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --card-shadow-hover: 0 20px 35px rgba(0, 0, 0, 0.6);
+  --glow-shadow: 0 0 25px rgba(129, 140, 248, 0.2);
+}
 
-        .exp-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; transition: opacity 0.2s ease; background: transparent; }
-        .exp-checkbox { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--input-border); display: flex; align-items: center; justify-content: center; cursor: pointer; color: transparent; background-color: transparent; transition: all 0.2s ease; }
-        .exp-row.is-done .exp-checkbox { background-color: var(--success-color); border-color: var(--success-color); color: white; }
-        
-        .btn-settle { width: 24px; height: 24px; flex-shrink: 0; border-radius: 8px; border: 1.5px solid var(--primary); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary); background-color: var(--primary-glow); font-size: 0.75rem; font-weight: 800; transition: all 0.2s ease; }
-        .btn-settle:active { transform: scale(0.9); }
-        .exp-row.is-done .btn-settle { background-color: var(--success-color); border-color: var(--success-color); color: white; border-radius: 50%; }
+/* Global Reset & Typography */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
 
-        .exp-input { border: none; background: transparent; border-bottom: 1px solid var(--input-border); border-radius: 0; color: var(--text-main); font-size: 0.85rem; font-weight: 500; height: 30px; padding: 0 4px; min-width: 0; transition: all 0.2s ease; }
-        .exp-input:focus { border-bottom-color: var(--primary); outline: none; }
-        .exp-input::placeholder { color: var(--text-muted); opacity: 0.5; }
-        .exp-row.is-done .exp-input { text-decoration: line-through; color: var(--text-muted); opacity: 0.6; }
-        
-        .carry-over-badge { font-size: 0.55rem; background: var(--input-border); color: var(--text-muted); padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 4px; }
-        
-        /* Drag and Drop Physics */
-        .drag-handle { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; flex-shrink: 0; color: var(--text-muted); opacity: 0.5; }
-        .drag-handle:active { cursor: grabbing; }
-        .sortable-ghost { opacity: 0.4; background-color: var(--primary-glow); border-radius: 8px; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--app-bg);
+  color: var(--text-main);
+  padding-bottom: 95px;
+  padding-top: env(safe-area-inset-top, 14px);
+  transition: background-color 0.25s ease, color 0.25s ease;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+}
 
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background-color: var(--nav-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid rgba(128,128,128,0.1); display: flex; justify-content: space-around; padding-bottom: env(safe-area-inset-bottom, 15px); z-index: 1000; height: 65px; }
-        .nav-link { color: var(--text-muted); padding: 10px 0; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; border: none !important; background: transparent; }
-        .nav-link.active { color: var(--primary) !important; background: transparent !important; }
-        
-        .global-header, .tab-content { max-width: 600px; margin: auto; padding: 0 14px; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-        .fuel-callout { background: var(--input-bg); border-radius: 12px; padding: 12px; text-align: center; border: 1px solid var(--input-border); }
-    </style>
+/* App Header Modernization */
+.topbar-wrapper {
+  max-width: 620px;
+  margin: 0 auto 12px auto;
+  padding: 0 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brand-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border: 1px solid var(--primary-glow);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.action-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.action-icon-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.action-icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* Segmented Control Pill Bar */
+.segmented-control {
+  display: flex;
+  background-color: var(--segmented-bg);
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  border: 1px solid var(--border-subtle);
+}
+
+.segmented-control::-webkit-scrollbar { display: none; }
+.segmented-control input[type="radio"] { display: none; }
+
+.segmented-control label {
+  flex: 1;
+  text-align: center;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  margin: 0;
+  user-select: none;
+}
+
+.segmented-control input[type="radio"]:checked + label {
+  background-color: var(--card-bg);
+  color: var(--text-main);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+/* Glassmorphism Premium Cards */
+.premium-card {
+  background-color: var(--card-bg);
+  border-radius: 20px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-subtle);
+  padding: 16px 20px;
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Month Navigation Pill */
+.month-nav-pill {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--card-shadow);
+}
+
+.month-nav-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.month-nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: none;
+  background: var(--card-secondary);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.month-nav-btn:active {
+  transform: scale(0.9);
+  background: var(--primary-subtle);
+  color: var(--primary);
+}
+
+/* Polished Floating Form Inputs */
+.form-floating > .form-control, 
+.form-floating > .form-select {
+  background-color: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 14px;
+  color: var(--text-main);
+  font-weight: 500;
+  height: 54px;
+  min-height: 54px;
+  padding-top: 1.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.95rem;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.form-floating > label {
+  padding: 0.85rem 0.85rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.form-floating > .form-control:focus,
+.form-floating > .form-select:focus {
+  background-color: var(--card-bg);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+/* Polished Date Input Wrapper */
+.date-input-wrapper {
+  background-color: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  height: 54px;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.date-input-wrapper:focus-within {
+  background-color: var(--card-bg);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.date-input-wrapper input {
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: center;
+  outline: none;
+  width: 50%;
+  height: 100%;
+  padding-top: 14px;
+}
+
+.date-floating-label {
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* Buttons */
+.btn-submit {
+  background: linear-gradient(135deg, var(--primary) 0%, #3730a3 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 14px;
+  height: 50px;
+  font-weight: 600;
+  font-size: 0.98rem;
+  margin-top: 8px;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.btn-submit:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.2);
+}
+
+/* Insight Cards Redesign */
+.insight-card {
+  border-radius: 22px;
+  padding: 22px;
+  border: none;
+  position: relative;
+  overflow: hidden;
+  color: white;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.insight-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.insight-card-blue {
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+}
+
+.insight-card-emerald {
+  background: linear-gradient(135deg, #064e3b 0%, #10b981 100%);
+}
+
+.insight-card-purple {
+  background: linear-gradient(135deg, #4c1d95 0%, #8b5cf6 100%);
+  padding: 18px;
+}
+
+.insight-card-amber {
+  background: linear-gradient(135deg, #78350f 0%, #f59e0b 100%);
+  padding: 18px;
+}
+
+.insight-card-red {
+  background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%);
+}
+
+/* Interactive List Rows (Daily Spend & Obligations) */
+.exp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  margin-bottom: 5px;
+  border-radius: 12px;
+  background: transparent;
+  transition: background-color 0.15s ease, opacity 0.2s ease;
+}
+
+.exp-row:hover {
+  background-color: var(--card-secondary);
+}
+
+.exp-checkbox {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--input-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: transparent;
+  background-color: transparent;
+  transition: all 0.2s ease;
+}
+
+.exp-row.is-done .exp-checkbox {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: white;
+}
+
+.btn-settle {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1.5px solid var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--primary);
+  background-color: var(--primary-subtle);
+  font-size: 0.8rem;
+  font-weight: 800;
+  transition: all 0.2s ease;
+}
+
+.btn-settle:active { transform: scale(0.9); }
+
+.exp-row.is-done .btn-settle {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: white;
+  border-radius: 50%;
+}
+
+.exp-input {
+  border: none;
+  background: transparent;
+  border-bottom: 1.5px solid transparent;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  font-weight: 500;
+  height: 32px;
+  padding: 0 4px;
+  min-width: 0;
+  transition: all 0.2s ease;
+}
+
+.exp-input:focus {
+  border-bottom-color: var(--primary);
+  outline: none;
+}
+
+.exp-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+.exp-row.is-done .exp-input {
+  text-decoration: line-through;
+  color: var(--text-muted);
+  opacity: 0.55;
+}
+
+.drag-handle {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  opacity: 0.4;
+  transition: opacity 0.15s ease;
+}
+
+.drag-handle:hover { opacity: 0.9; }
+.drag-handle:active { cursor: grabbing; }
+
+.sortable-ghost {
+  opacity: 0.35;
+  background-color: var(--primary-subtle);
+  border: 1.5px dashed var(--primary);
+  border-radius: 12px;
+}
+
+/* Bottom Glassmorphism Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: var(--nav-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-around;
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+  z-index: 1000;
+  height: 68px;
+}
+
+.nav-link {
+  color: var(--text-muted);
+  padding: 8px 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: none !important;
+  background: transparent;
+  transition: all 0.2s ease;
+}
+
+.nav-link.active {
+  color: var(--primary) !important;
+  transform: translateY(-1px);
+}
+
+.nav-link .material-icons {
+  font-size: 22px;
+  margin-bottom: 2px;
+}
+
+/* Fuel Callout Metric Cards */
+.fuel-callout {
+  background: var(--card-secondary);
+  border-radius: 14px;
+  padding: 14px 10px;
+  text-align: center;
+  border: 1px solid var(--border-subtle);
+  transition: all 0.2s ease;
+}
+
+.fuel-callout strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.3px;
+}
+
+/* Floating Toast Notification */
+.toast-container {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.app-toast {
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toastSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toastSlideDown {
+  from { opacity: 0; transform: translateY(-12px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+</style>
 </head>
 <body>
+    <div id='toastContainer' class='toast-container'></div>
 
     <div class="global-header d-flex justify-content-between align-items-center mb-2 mt-2">
-        <h4 id="appMainTitle" style="font-weight: 800; margin: 0; letter-spacing: -0.5px;">Command Center</h4>
+        <div class="d-flex align-items-center gap-2"><h4 id="appMainTitle" style="font-weight: 800; margin: 0; letter-spacing: -0.5px;">Command Center</h4><span class="brand-badge">PRO</span></div>
         <div>
             <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="updateAppBtn" onclick="forceAppUpdate()" style="background: var(--input-bg); color: var(--text-muted); width: 36px; height: 36px; border: 1px solid var(--input-border);" title="Hard Refresh App">
                 <span class="material-icons" style="font-size: 20px;">system_update_alt</span>
@@ -153,11 +648,11 @@
 
                         <div class="section-header mt-2 pt-1"><div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">account_balance_wallet</span> Finance</div></div>
                         <div class="row g-2">
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="totalEarnings" placeholder=" " required><label>Earnings (₹)</label></div></div>
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="totalDeductions" placeholder=" " required><label>Deductions (₹)</label></div></div>
-                            <div class="col-4"><div class="form-floating"><input type="number" class="form-control" id="employeePF" placeholder=" " required><label>Emp. PF (₹)</label></div></div>
-                            <div class="col-4"><div class="form-floating"><input type="number" class="form-control" id="taxDeduction" placeholder=" " required><label>Tax Cut (₹)</label></div></div>
-                            <div class="col-4"><div class="form-floating"><input type="number" class="form-control" id="gratuity" placeholder=" " required><label>Gratuity (₹)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="totalEarnings" placeholder=" " required><label>Earnings (â‚¹)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="totalDeductions" placeholder=" " required><label>Deductions (â‚¹)</label></div></div>
+                            <div class="col-4"><div class="form-floating"><input type="number" class="form-control" id="employeePF" placeholder=" " required><label>Emp. PF (â‚¹)</label></div></div>
+                            <div class="col-4"><div class="form-floating"><input type="number" class="form-control" id="taxDeduction" placeholder=" " required><label>Tax Cut (â‚¹)</label></div></div>
+                            <div class="col-4"><div class="form-floating"><input type="number" class="form-control" id="gratuity" placeholder=" " required><label>Gratuity (â‚¹)</label></div></div>
                         </div>
                         <button type="submit" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" id="submitBtn"><span class="material-icons me-2">cloud_sync</span> Securely Save</button>
                     </form>
@@ -171,21 +666,21 @@
                         <p class="mb-0" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.85rem;">Total In-Hand</p>
                         <span class="badge bg-white text-dark rounded-pill px-2 py-1 shadow-sm" id="displayRecordRange">SYNCING...</span>
                     </div>
-                    <h1 id="displayInHand" style="font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; margin-bottom: 0;">₹ 0</h1>
+                    <h1 id="displayInHand" style="font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; margin-bottom: 0;">â‚¹ 0</h1>
                     <small id="displayMonthCount" style="color: rgba(255,255,255,0.7); font-weight: 500; font-size: 0.8rem;">0 Months Tracked</small>
                 </div>
 
                 <div class="insight-card insight-card-emerald mb-3 shadow-sm">
                     <span class="material-icons bg-icon">savings</span>
                     <p class="mb-0" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.85rem;">EPF Corpus</p>
-                    <h2 id="displayTotalPF" style="font-weight: 800; font-size: 1.9rem; letter-spacing: -0.5px; margin-bottom: 2px;">₹ 0</h2>
+                    <h2 id="displayTotalPF" style="font-weight: 800; font-size: 1.9rem; letter-spacing: -0.5px; margin-bottom: 2px;">â‚¹ 0</h2>
                     <small style="color: rgba(255,255,255,0.7); font-weight: 500; font-size: 0.8rem;">With compound interest</small>
                     <hr style="border-color: rgba(255,255,255,0.2); margin: 16px 0;">
                     <div class="row g-2 text-start">
-                        <div class="col-6"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Employee</small><strong id="displayEmpPF" style="font-size: 1.05rem; display:block;">₹0</strong></div>
-                        <div class="col-6"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Employer</small><strong id="displayEmployerPF" style="font-size: 1.05rem; display:block;">₹0</strong></div>
-                        <div class="col-6 mt-2"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Interest</small><strong id="displayInterestEarned" style="font-size: 1.05rem; display:block;">₹0</strong></div>
-                        <div class="col-6 mt-2"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">EPS Pension</small><strong id="displayPension" style="font-size: 1.05rem; display:block;">₹0</strong></div>
+                        <div class="col-6"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Employee</small><strong id="displayEmpPF" style="font-size: 1.05rem; display:block;">â‚¹0</strong></div>
+                        <div class="col-6"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Employer</small><strong id="displayEmployerPF" style="font-size: 1.05rem; display:block;">â‚¹0</strong></div>
+                        <div class="col-6 mt-2"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">Interest</small><strong id="displayInterestEarned" style="font-size: 1.05rem; display:block;">â‚¹0</strong></div>
+                        <div class="col-6 mt-2"><small style="color: rgba(255,255,255,0.7); font-weight: 600; font-size: 0.7rem; text-transform: uppercase;">EPS Pension</small><strong id="displayPension" style="font-size: 1.05rem; display:block;">â‚¹0</strong></div>
                     </div>
                 </div>
 
@@ -194,14 +689,14 @@
                         <div class="insight-card insight-card-purple shadow-sm">
                             <span class="material-icons bg-icon" style="font-size: 80px; right: -5px; bottom: -5px;">request_quote</span>
                             <p class="mb-0" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.75rem;">Total Tax</p>
-                            <h3 id="displayTotalTax" style="font-weight: 800; margin-bottom: 2px;">₹ 0</h3>
+                            <h3 id="displayTotalTax" style="font-weight: 800; margin-bottom: 2px;">â‚¹ 0</h3>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="insight-card insight-card-amber shadow-sm">
                             <span class="material-icons bg-icon" style="font-size: 80px; right: -5px; bottom: -5px;">military_tech</span>
                             <p class="mb-0" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.75rem;">Gratuity</p>
-                            <h3 id="displayGratuity" style="font-weight: 800; margin-bottom: 2px;">₹ 0</h3>
+                            <h3 id="displayGratuity" style="font-weight: 800; margin-bottom: 2px;">â‚¹ 0</h3>
                         </div>
                     </div>
                 </div>
@@ -221,10 +716,10 @@
                 <label for="view-exp-insights">Insights</label>
             </div>
 
-            <div id="global-exp-month-nav" class="premium-card mb-2 d-flex align-items-center justify-content-between p-2 px-3 border-0" style="background: var(--input-bg);">
-                <button class="btn btn-sm d-flex align-items-center p-0" style="color: var(--text-main);" onclick="changeExpMonth(-1)"><span class="material-icons">chevron_left</span></button>
+            <div id="global-exp-month-nav" class="month-nav-pill mb-3">
+                <button class="month-nav-btn" onclick="changeExpMonth(-1)"><span class="material-icons" style="font-size:20px;">chevron_left</span></button>
                 <h6 class="mb-0" id="expMonthLabel" style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.9rem;">Loading...</h6>
-                <button class="btn btn-sm d-flex align-items-center p-0" style="color: var(--text-main);" onclick="changeExpMonth(1)"><span class="material-icons">chevron_right</span></button>
+                <button class="month-nav-btn" onclick="changeExpMonth(1)"><span class="material-icons" style="font-size:20px;">chevron_right</span></button>
             </div>
 
             <!-- Sub-Tab 1: Daily Spend -->
@@ -233,7 +728,7 @@
                 <div class="premium-card mb-2 p-3" style="padding-bottom: 4px !important;">
                     <div class="section-header text-primary mb-1 d-flex justify-content-between align-items-center w-100">
                         <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">home</span> Home Expenses</div>
-                        <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">₹ <span id="headerSum-Home">0</span></div>
+                        <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">â‚¹ <span id="headerSum-Home">0</span></div>
                     </div>
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
                         <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Component</div><div style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="flex: 1.2; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
@@ -241,7 +736,7 @@
                     <div id="expense-list-Home"></div>
                     <div class="mt-2 pb-1">
                         <button class="btn btn-sm btn-link text-muted p-0 d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHome" style="font-size: 0.65rem; text-decoration: none; font-weight: 700; text-transform: uppercase;">
-                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (₹<span id="done-Home">0</span>)
+                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (â‚¹<span id="done-Home">0</span>)
                         </button>
                         <div class="collapse" id="collapseHome"><div id="expense-completed-Home" class="pt-2 mt-2 border-top border-secondary border-opacity-25"></div></div>
                     </div>
@@ -251,7 +746,7 @@
                 <div class="premium-card mb-2 p-3" style="padding-bottom: 4px !important;">
                     <div class="section-header text-warning mb-1 d-flex justify-content-between align-items-center w-100">
                         <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">category</span> Miscellaneous</div>
-                        <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">₹ <span id="headerSum-Misc">0</span></div>
+                        <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">â‚¹ <span id="headerSum-Misc">0</span></div>
                     </div>
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
                         <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Component</div><div style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="flex: 1.2; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
@@ -259,16 +754,16 @@
                     <div id="expense-list-Misc"></div>
                     <div class="mt-2 pb-1">
                         <button class="btn btn-sm btn-link text-muted p-0 d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMisc" style="font-size: 0.65rem; text-decoration: none; font-weight: 700; text-transform: uppercase;">
-                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (₹<span id="done-Misc">0</span>)
+                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (â‚¹<span id="done-Misc">0</span>)
                         </button>
                         <div class="collapse" id="collapseMisc"><div id="expense-completed-Misc" class="pt-2 mt-2 border-top border-secondary border-opacity-25"></div></div>
                     </div>
                 </div>
 
                 <div class="premium-card border-0 p-3 mb-2" style="background: var(--input-bg);">
-                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.75rem; font-weight: 600;"><span>Pending Daily:</span><span style="white-space: nowrap;">₹ <span id="pendingDailyTotal">0</span></span></div>
+                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.75rem; font-weight: 600;"><span>Pending Daily:</span><span style="white-space: nowrap;">â‚¹ <span id="pendingDailyTotal">0</span></span></div>
                     <hr class="my-2 border-secondary opacity-25">
-                    <div class="d-flex justify-content-between text-main fw-bold" style="font-size: 0.85rem;"><span>Total Daily Tracked:</span><span style="white-space: nowrap;">₹ <span id="trackedDailyTotal">0</span></span></div>
+                    <div class="d-flex justify-content-between text-main fw-bold" style="font-size: 0.85rem;"><span>Total Daily Tracked:</span><span style="white-space: nowrap;">â‚¹ <span id="trackedDailyTotal">0</span></span></div>
                 </div>
 
                 <button id="saveExpensesBtn" onclick="syncExpensesToCloud()" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" style="background-color: var(--primary); color: white;">
@@ -282,7 +777,7 @@
                 <div class="premium-card mb-2 p-3" style="padding-bottom: 4px !important;">
                     <div class="section-header text-danger mb-1 d-flex justify-content-between align-items-center w-100">
                         <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">credit_card</span> Fixed EMIs</div>
-                        <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">₹ <span id="headerSum-EMI">0</span></div>
+                        <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">â‚¹ <span id="headerSum-EMI">0</span></div>
                     </div>
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
                         <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Bank/Debt</div><div style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="flex: 1.2; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
@@ -290,7 +785,7 @@
                     <div id="expense-list-EMI"></div>
                     <div class="mt-2 pb-1">
                         <button class="btn btn-sm btn-link text-muted p-0 d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEMI" style="font-size: 0.65rem; text-decoration: none; font-weight: 700; text-transform: uppercase;">
-                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (₹<span id="done-EMI">0</span>)
+                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (â‚¹<span id="done-EMI">0</span>)
                         </button>
                         <div class="collapse" id="collapseEMI"><div id="expense-completed-EMI" class="pt-2 mt-2 border-top border-secondary border-opacity-25"></div></div>
                     </div>
@@ -302,7 +797,7 @@
                         <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">call_received</span> Money I Borrowed</div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="carry-over-badge" style="margin: 0;">Carries Over</span>
-                            <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">₹ <span id="headerSum-Borrowed">0</span></div>
+                            <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">â‚¹ <span id="headerSum-Borrowed">0</span></div>
                         </div>
                     </div>
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
@@ -311,7 +806,7 @@
                     <div id="expense-list-Borrowed"></div>
                     <div class="mt-2 pb-1">
                         <button class="btn btn-sm btn-link text-muted p-0 d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBorrowed" style="font-size: 0.65rem; text-decoration: none; font-weight: 700; text-transform: uppercase;">
-                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (₹<span id="done-Borrowed">0</span>)
+                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (â‚¹<span id="done-Borrowed">0</span>)
                         </button>
                         <div class="collapse" id="collapseBorrowed"><div id="expense-completed-Borrowed" class="pt-2 mt-2 border-top border-secondary border-opacity-25"></div></div>
                     </div>
@@ -323,7 +818,7 @@
                         <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">call_made</span> Money I Lent</div>
                         <div class="d-flex align-items-center gap-2">
                             <span class="carry-over-badge" style="margin: 0;">Carries Over</span>
-                            <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">₹ <span id="headerSum-Lent">0</span></div>
+                            <div style="font-size: 0.8rem; letter-spacing: 0; color: var(--text-main); width: 85px; text-align: right; flex-shrink: 0;">â‚¹ <span id="headerSum-Lent">0</span></div>
                         </div>
                     </div>
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
@@ -332,16 +827,16 @@
                     <div id="expense-list-Lent"></div>
                     <div class="mt-2 pb-1">
                         <button class="btn btn-sm btn-link text-muted p-0 d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLent" style="font-size: 0.65rem; text-decoration: none; font-weight: 700; text-transform: uppercase;">
-                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (₹<span id="done-Lent">0</span>)
+                            <span class="material-icons" style="font-size: 14px; margin-right: 2px;">expand_more</span> Completed (â‚¹<span id="done-Lent">0</span>)
                         </button>
                         <div class="collapse" id="collapseLent"><div id="expense-completed-Lent" class="pt-2 mt-2 border-top border-secondary border-opacity-25"></div></div>
                     </div>
                 </div>
 
                 <div class="premium-card border-0 p-3 mb-2" style="background: var(--input-bg);">
-                    <div class="d-flex justify-content-between text-danger" style="font-size: 0.75rem; font-weight: 600;"><span>Pending Obligations:</span><span style="white-space: nowrap;">₹ <span id="pendingOblTotal">0</span></span></div>
+                    <div class="d-flex justify-content-between text-danger" style="font-size: 0.75rem; font-weight: 600;"><span>Pending Obligations:</span><span style="white-space: nowrap;">â‚¹ <span id="pendingOblTotal">0</span></span></div>
                     <hr class="my-2 border-secondary opacity-25">
-                    <div class="d-flex justify-content-between text-main fw-bold" style="font-size: 0.85rem;"><span>Total Monthly Liabilities:</span><span style="white-space: nowrap;">₹ <span id="trackedOblTotal">0</span></span></div>
+                    <div class="d-flex justify-content-between text-main fw-bold" style="font-size: 0.85rem;"><span>Total Monthly Liabilities:</span><span style="white-space: nowrap;">â‚¹ <span id="trackedOblTotal">0</span></span></div>
                 </div>
 
                 <button id="saveOblBtn" onclick="syncObligationsToCloud()" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" style="background-color: var(--primary); color: white;">
@@ -368,8 +863,8 @@
                             <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelFTrip" step="0.1" required oninput="debouncedCalcFuelLive()"><label>F-Trip (km)</label></div></div>
                         </div>
                         <div class="row g-2 mb-3">
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelAmount" required oninput="debouncedCalcFuelLive()"><label>Amount (₹)</label></div></div>
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelRate" required oninput="debouncedCalcFuelLive()"><label>Rate (₹/L)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelAmount" required oninput="debouncedCalcFuelLive()"><label>Amount (â‚¹)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelRate" required oninput="debouncedCalcFuelLive()"><label>Rate (â‚¹/L)</label></div></div>
                         </div>
 
                         <div class="row g-2 mb-3">
@@ -394,15 +889,15 @@
                 <div class="insight-card insight-card-red mb-3 shadow-sm">
                     <span class="material-icons bg-icon">data_usage</span>
                     <p class="mb-0" id="insExpTitle" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.85rem;">Month Liabilities vs Spend</p>
-                    <h1 id="insTotalOutflow" style="font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; margin-bottom: 12px;">₹ 0</h1>
+                    <h1 id="insTotalOutflow" style="font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; margin-bottom: 12px;">â‚¹ 0</h1>
                     
                     <div class="d-flex gap-1 mb-1" style="height: 6px; border-radius: 3px; overflow: hidden; background: rgba(0,0,0,0.2);">
                         <div id="barLiab" style="width: 50%; background: #f87171;"></div>
                         <div id="barVar" style="width: 50%; background: #60a5fa;"></div>
                     </div>
                     <div class="d-flex justify-content-between text-white" style="font-size: 0.65rem; font-weight: 600; opacity: 0.9;">
-                        <span>Fixed (EMIs): ₹<span id="insCatFixed">0</span></span>
-                        <span>Variable (Home/Misc): ₹<span id="insCatVar">0</span></span>
+                        <span>Fixed (EMIs): â‚¹<span id="insCatFixed">0</span></span>
+                        <span>Variable (Home/Misc): â‚¹<span id="insCatVar">0</span></span>
                     </div>
                 </div>
 
@@ -411,14 +906,14 @@
                         <div class="insight-card insight-card-emerald shadow-sm">
                             <span class="material-icons bg-icon" style="font-size: 80px; right: -5px; bottom: -5px;">call_made</span>
                             <p class="mb-0" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.75rem;">Pending Receivables</p>
-                            <h3 id="insLent" style="font-weight: 800; margin-bottom: 2px;">₹ 0</h3>
+                            <h3 id="insLent" style="font-weight: 800; margin-bottom: 2px;">â‚¹ 0</h3>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="insight-card insight-card-amber shadow-sm">
                             <span class="material-icons bg-icon" style="font-size: 80px; right: -5px; bottom: -5px;">call_received</span>
                             <p class="mb-0" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.75rem;">Pending Payables</p>
-                            <h3 id="insBorrowed" style="font-weight: 800; margin-bottom: 2px;">₹ 0</h3>
+                            <h3 id="insBorrowed" style="font-weight: 800; margin-bottom: 2px;">â‚¹ 0</h3>
                         </div>
                     </div>
                 </div>
@@ -426,7 +921,7 @@
                 <div class="insight-card insight-card-blue mb-3 shadow-sm">
                     <span class="material-icons bg-icon">two_wheeler</span>
                     <p class="mb-0" id="insFuelTitle" style="color: rgba(255,255,255,0.8); font-weight: 600; font-size: 0.85rem;">Month Fuel Spent</p>
-                    <h1 id="insTotalFuel" style="font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; margin-bottom: 0;">₹ 0</h1>
+                    <h1 id="insTotalFuel" style="font-weight: 800; font-size: 2.2rem; letter-spacing: -1px; margin-bottom: 0;">â‚¹ 0</h1>
                     <small id="insAvgMileage" style="color: rgba(255,255,255,0.8); font-weight: 600;">Avg Month Mileage: -- km/l</small>
                 </div>
             </div>
@@ -442,7 +937,7 @@
             <h6 class="mb-3 fw-bold text-center" id="settleTitle" style="color: var(--text-main);">Settle Amount</h6>
             <div class="form-floating mb-3">
                 <input type="number" class="form-control" id="settleAmt" inputmode="numeric" placeholder=" ">
-                <label>Amount Paid (₹)</label>
+                <label>Amount Paid (â‚¹)</label>
             </div>
             <div class="date-input-wrapper mb-4" style="height: 54px;">
                 <span class="date-floating-label">Payment Date</span>
@@ -482,6 +977,22 @@
         let currentExpYear = new Date().getFullYear();
         let activeSettleRow = null; 
         let sortableInitialized = false;
+
+                function showToast(message, icon = "check_circle", type = "success") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+            const toast = document.createElement("div");
+            toast.className = "app-toast";
+            const iconColor = type === "success" ? "var(--success)" : (type === "error" ? "var(--danger)" : "var(--primary)");
+            toast.innerHTML = '<span class="material-icons" style="font-size: 18px; color: ' + iconColor + ';">' + icon + '</span><span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(-10px)";
+                toast.style.transition = "all 0.25s ease";
+                setTimeout(() => toast.remove(), 250);
+            }, 2200);
+        }
 
         function debounce(func, wait) {
             let timeout;
@@ -557,12 +1068,12 @@
 
         function renderInsights() {
             if (!cachedSalaryData || cachedSalaryData.length === 0) {
-                document.getElementById("displayInHand").innerText = "₹ 0"; 
-                document.getElementById("displayTotalPF").innerText = "₹ 0";
+                document.getElementById("displayInHand").innerText = "â‚¹ 0"; 
+                document.getElementById("displayTotalPF").innerText = "â‚¹ 0";
                 document.getElementById("displayRecordRange").innerText = "NO DATA"; 
                 document.getElementById("displayMonthCount").innerText = "0 Months Tracked";
-                document.getElementById("displayTotalTax").innerText = "₹ 0"; 
-                document.getElementById("displayGratuity").innerText = "₹ 0"; 
+                document.getElementById("displayTotalTax").innerText = "â‚¹ 0"; 
+                document.getElementById("displayGratuity").innerText = "â‚¹ 0"; 
                 return;
             }
             
@@ -590,14 +1101,14 @@
                 if (m === 3) { runningBalance += accumulatedInterest; totalLifetimeInterest += accumulatedInterest; accumulatedInterest = 0; }
             });
 
-            document.getElementById("displayInHand").innerText = "₹ " + Math.round(totalInHandAllTime).toLocaleString("en-IN");
-            document.getElementById("displayTotalPF").innerText = "₹ " + Math.round(runningBalance + accumulatedInterest).toLocaleString("en-IN");
-            document.getElementById("displayEmpPF").innerText = "₹" + Math.round(totalEmployeePF).toLocaleString("en-IN");
-            document.getElementById("displayEmployerPF").innerText = "₹" + Math.round(totalEmployerPF).toLocaleString("en-IN");
-            document.getElementById("displayInterestEarned").innerText = "₹" + Math.round(totalLifetimeInterest + accumulatedInterest).toLocaleString("en-IN");
-            document.getElementById("displayPension").innerText = "₹" + Math.round(totalPensionEPS).toLocaleString("en-IN");
-            document.getElementById("displayTotalTax").innerText = "₹ " + Math.round(totalTaxAllTime).toLocaleString("en-IN");
-            document.getElementById("displayGratuity").innerText = "₹ " + Math.round(Number(sortedData[sortedData.length - 1].gratuity) || 0).toLocaleString("en-IN");
+            document.getElementById("displayInHand").innerText = "â‚¹ " + Math.round(totalInHandAllTime).toLocaleString("en-IN");
+            document.getElementById("displayTotalPF").innerText = "â‚¹ " + Math.round(runningBalance + accumulatedInterest).toLocaleString("en-IN");
+            document.getElementById("displayEmpPF").innerText = "â‚¹" + Math.round(totalEmployeePF).toLocaleString("en-IN");
+            document.getElementById("displayEmployerPF").innerText = "â‚¹" + Math.round(totalEmployerPF).toLocaleString("en-IN");
+            document.getElementById("displayInterestEarned").innerText = "â‚¹" + Math.round(totalLifetimeInterest + accumulatedInterest).toLocaleString("en-IN");
+            document.getElementById("displayPension").innerText = "â‚¹" + Math.round(totalPensionEPS).toLocaleString("en-IN");
+            document.getElementById("displayTotalTax").innerText = "â‚¹ " + Math.round(totalTaxAllTime).toLocaleString("en-IN");
+            document.getElementById("displayGratuity").innerText = "â‚¹ " + Math.round(Number(sortedData[sortedData.length - 1].gratuity) || 0).toLocaleString("en-IN");
         }
 
         async function renderExpenseInsights() {
@@ -674,12 +1185,12 @@
             document.getElementById('insFuelTitle').innerText = filter === 'all' ? "All-Time Fuel Spent" : "Month Fuel Spent";
             const milTitle = filter === 'all' ? "Avg Lifetime Mileage: " : "Avg Month Mileage: ";
             
-            document.getElementById('insTotalOutflow').innerText = "₹ " + Math.round(catTotals.Fixed + catTotals.Variable).toLocaleString("en-IN");
-            document.getElementById('insTotalFuel').innerText = "₹ " + Math.round(totalFuel).toLocaleString("en-IN");
+            document.getElementById('insTotalOutflow').innerText = "â‚¹ " + Math.round(catTotals.Fixed + catTotals.Variable).toLocaleString("en-IN");
+            document.getElementById('insTotalFuel').innerText = "â‚¹ " + Math.round(totalFuel).toLocaleString("en-IN");
             document.getElementById('insCatFixed').innerText = Math.round(catTotals.Fixed).toLocaleString("en-IN");
             document.getElementById('insCatVar').innerText = Math.round(catTotals.Variable).toLocaleString("en-IN");
-            document.getElementById('insLent').innerText = "₹ " + Math.round(catTotals.LentPending).toLocaleString("en-IN");
-            document.getElementById('insBorrowed').innerText = "₹ " + Math.round(catTotals.BorrowedPending).toLocaleString("en-IN");
+            document.getElementById('insLent').innerText = "â‚¹ " + Math.round(catTotals.LentPending).toLocaleString("en-IN");
+            document.getElementById('insBorrowed').innerText = "â‚¹ " + Math.round(catTotals.BorrowedPending).toLocaleString("en-IN");
 
             const tot = (catTotals.Fixed + catTotals.Variable) || 1; 
             document.getElementById('barLiab').style.width = (catTotals.Fixed / tot * 100) + "%";
@@ -790,7 +1301,7 @@
                 if (btn && btn.classList.contains('btn-settle-done')) {
                     btn.classList.remove('btn-settle-done');
                     btn.className = 'btn-settle';
-                    btn.innerHTML = '₹';
+                    btn.innerHTML = 'â‚¹';
                     btn.setAttribute('onclick', 'openSettleModal(this)');
                 }
             }
@@ -817,7 +1328,7 @@
 
             if (duplicateFound) {
                 hapticError();
-                alert(`Duplicate Blocked: A pending item for "${desc}" of ₹${amt} already exists!`);
+                alert(`Duplicate Blocked: A pending item for "${desc}" of â‚¹${amt} already exists!`);
                 row.querySelector('.exp-amt').value = ""; 
                 if(isObligation) { calcObligationTotal(); debouncedAutoSaveObligations(); }
                 else { calcExpenseTotal(); debouncedAutoSaveExpenses(); }
@@ -1011,7 +1522,7 @@
                 return;
             }
 
-            if (!confirm(`Are you sure you want to log a repayment of ₹${paidAmt} for "${desc}"?`)) {
+            if (!confirm(`Are you sure you want to log a repayment of â‚¹${paidAmt} for "${desc}"?`)) {
                 return;
             }
             
@@ -1056,7 +1567,7 @@
                 if (isDone) {
                     btnHtml = `<button class="exp-checkbox btn-settle-done" onclick="toggleOblDone(this)" type="button"><span class="material-icons" style="font-size: 16px;">check</span></button>`;
                 } else {
-                    btnHtml = `<button class="btn-settle" onclick="openSettleModal(this)" type="button">₹</button>`;
+                    btnHtml = `<button class="btn-settle" onclick="openSettleModal(this)" type="button">â‚¹</button>`;
                 }
             } else {
                 const checkFunc = isObligation ? `toggleOblDone(this)` : `toggleExpDone(this)`;
@@ -1074,7 +1585,7 @@
             row.innerHTML = `
                 ${btnHtml}
                 <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 2;" value="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
-                <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
+                <input type="number" class="exp-input exp-amt" placeholder="â‚¹0" style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
                 <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="flex: 1.2; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}">
                 ${dragHtml}
             `;
@@ -1438,7 +1949,7 @@
             await fetchCloudObligations(true);
             await fetchCloudFuel(true);
             
-            setTimeout(() => { btn.innerHTML = orig; }, 1000);
+            setTimeout(() => { btn.innerHTML = orig; showToast('Cloud Synchronized', 'cloud_done'); }, 1000);
         }
 
         async function forceAppUpdate() {

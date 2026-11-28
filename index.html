@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
@@ -11,17 +11,12 @@
     <meta name="apple-mobile-web-app-title" content="FinCenter">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2933/2933116.png">
 
-        <!-- Firebase Compat SDK (Offline Multi-Tab Persistence) -->
-    <script src="vendor/firebase-app-compat.js"></script>
-    <script src="vendor/firebase-firestore-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/idb@7/build/umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-        <!-- Modern Modular Design System -->
-    <link rel="stylesheet" href="css/app.css">
     <style>
         :root {
             --app-bg: #f4f6f9; --card-bg: #ffffff; --input-bg: #f8fafc; --input-border: #e2e8f0;
@@ -101,23 +96,17 @@
 </head>
 <body>
 
-        <!-- Modern Floating Toast Container -->
-    <div id="toastContainer" class="toast-container"></div>
-
-    <div class="topbar-wrapper mt-3 mb-3">
-        <div class="d-flex align-items-center gap-2">
-            <h4 class="brand-title" id="appMainTitle">Command Center</h4>
-            <span class="brand-badge">PRO</span>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-            <button class="action-icon-btn" id="updateAppBtn" onclick="FinApp.forceAppUpdate()" title="Clear Cache & Reload">
-                <span class="material-icons" style="font-size: 19px;">refresh</span>
+    <div class="global-header d-flex justify-content-between align-items-center mb-2 mt-2">
+        <h4 id="appMainTitle" style="font-weight: 800; margin: 0; letter-spacing: -0.5px;">Command Center</h4>
+        <div>
+            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="updateAppBtn" onclick="forceAppUpdate()" style="background: var(--input-bg); color: var(--text-muted); width: 36px; height: 36px; border: 1px solid var(--input-border);" title="Hard Refresh App">
+                <span class="material-icons" style="font-size: 20px;">system_update_alt</span>
             </button>
-            <button class="action-icon-btn" id="syncDataBtn" onclick="FinApp.forceSyncAll()" title="Cloud Realtime Sync">
-                <span class="material-icons" style="font-size: 19px;">cloud_done</span>
+            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="syncDataBtn" onclick="forceSyncAll()" style="background: var(--primary-glow); color: var(--primary); width: 36px; height: 36px; border: none;" title="Force Cloud Sync">
+                <span class="material-icons" style="font-size: 20px;">sync</span>
             </button>
-            <button class="action-icon-btn" onclick="FinApp.toggleTheme()" title="Toggle Dark/Light Mode">
-                <span class="material-icons" id="themeIcon" style="font-size: 19px;">dark_mode</span>
+            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" onclick="toggleTheme()" style="background: var(--input-bg); color: var(--text-main); width: 36px; height: 36px; border: 1px solid var(--input-border);">
+                <span class="material-icons" id="themeIcon" style="font-size: 20px;">dark_mode</span>
             </button>
         </div>
     </div>
@@ -127,9 +116,9 @@
         <!-- SALARY MODULE -->
         <div class="tab-pane fade show active" id="salary-module" role="tabpanel">
             <div class="segmented-control">
-                <input type="radio" name="salary-view" id="view-entry" checked onchange="FinApp.toggleSalarySubTab('entry')">
+                <input type="radio" name="salary-view" id="view-entry" checked onchange="toggleSalarySubTab('entry')">
                 <label for="view-entry">Salary Entry</label>
-                <input type="radio" name="salary-view" id="view-insights" onchange="FinApp.toggleSalarySubTab('insights')">
+                <input type="radio" name="salary-view" id="view-insights" onchange="toggleSalarySubTab('insights')">
                 <label for="view-insights">Insights</label>
             </div>
             
@@ -138,7 +127,7 @@
                     <form id="salaryForm">
                         <div class="section-header">
                             <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">badge</span> Identity & Bank</div>
-                            <button type="button" class="btn-reset" onclick="FinApp.resetSalaryForm()" title="Clear Form"><span class="material-icons" style="font-size: 18px;">restart_alt</span></button>
+                            <button type="button" class="btn-reset" onclick="resetSalaryForm()" title="Clear Form"><span class="material-icons" style="font-size: 18px;">restart_alt</span></button>
                         </div>
                         <div class="row g-2">
                             <div class="col-12">
@@ -222,20 +211,20 @@
         <!-- TRACKER MODULE -->
         <div class="tab-pane fade" id="expense-module" role="tabpanel">
             <div class="segmented-control">
-                <input type="radio" name="expense-view" id="view-daily" checked onchange="FinApp.toggleExpenseSubTab('daily')">
+                <input type="radio" name="expense-view" id="view-daily" checked onchange="toggleExpenseSubTab('daily')">
                 <label for="view-daily">Daily Spend</label>
-                <input type="radio" name="expense-view" id="view-obl" onchange="FinApp.toggleExpenseSubTab('obl')">
+                <input type="radio" name="expense-view" id="view-obl" onchange="toggleExpenseSubTab('obl')">
                 <label for="view-obl">Obligations</label>
-                <input type="radio" name="expense-view" id="view-fuel" onchange="FinApp.toggleExpenseSubTab('fuel')">
+                <input type="radio" name="expense-view" id="view-fuel" onchange="toggleExpenseSubTab('fuel')">
                 <label for="view-fuel">Fuel Log</label>
-                <input type="radio" name="expense-view" id="view-exp-insights" onchange="FinApp.toggleExpenseSubTab('insights')">
+                <input type="radio" name="expense-view" id="view-exp-insights" onchange="toggleExpenseSubTab('insights')">
                 <label for="view-exp-insights">Insights</label>
             </div>
 
-            <div id="global-exp-month-nav" class="month-nav-pill mb-3">
-                <button class="month-nav-btn" onclick="FinApp.changeExpMonth(-1)"><span class="material-icons" style="font-size:20px;">chevron_left</span></button>
-                <h6 class="mb-0" id="expMonthLabel" class="month-nav-label">Loading...</h6>
-                <button class="month-nav-btn" onclick="FinApp.changeExpMonth(1)"><span class="material-icons" style="font-size:20px;">chevron_right</span></button>
+            <div id="global-exp-month-nav" class="premium-card mb-2 d-flex align-items-center justify-content-between p-2 px-3 border-0" style="background: var(--input-bg);">
+                <button class="btn btn-sm d-flex align-items-center p-0" style="color: var(--text-main);" onclick="changeExpMonth(-1)"><span class="material-icons">chevron_left</span></button>
+                <h6 class="mb-0" id="expMonthLabel" style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.9rem;">Loading...</h6>
+                <button class="btn btn-sm d-flex align-items-center p-0" style="color: var(--text-main);" onclick="changeExpMonth(1)"><span class="material-icons">chevron_right</span></button>
             </div>
 
             <!-- Sub-Tab 1: Daily Spend -->
@@ -282,7 +271,7 @@
                     <div class="d-flex justify-content-between text-main fw-bold" style="font-size: 0.85rem;"><span>Total Daily Tracked:</span><span style="white-space: nowrap;">₹ <span id="trackedDailyTotal">0</span></span></div>
                 </div>
 
-                <button id="saveExpensesBtn" onclick="FinApp.syncExpensesToCloud()" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" style="background-color: var(--primary); color: white;">
+                <button id="saveExpensesBtn" onclick="syncExpensesToCloud()" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" style="background-color: var(--primary); color: white;">
                     <span class="material-icons me-2" style="font-size: 20px;">cloud_sync</span> Save Daily Log
                 </button>
             </div>
@@ -355,7 +344,7 @@
                     <div class="d-flex justify-content-between text-main fw-bold" style="font-size: 0.85rem;"><span>Total Monthly Liabilities:</span><span style="white-space: nowrap;">₹ <span id="trackedOblTotal">0</span></span></div>
                 </div>
 
-                <button id="saveOblBtn" onclick="FinApp.syncObligationsToCloud()" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" style="background-color: var(--primary); color: white;">
+                <button id="saveOblBtn" onclick="syncObligationsToCloud()" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" style="background-color: var(--primary); color: white;">
                     <span class="material-icons me-2" style="font-size: 20px;">cloud_sync</span> Save Ledger
                 </button>
             </div>
@@ -366,21 +355,21 @@
                     <form id="fuelForm">
                         <div class="section-header">
                             <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">local_gas_station</span> Vehicle Fuel Log</div>
-                            <button type="button" class="btn-reset" onclick="FinApp.resetFuelForm()" title="Clear Form"><span class="material-icons" style="font-size: 18px;">restart_alt</span></button>
+                            <button type="button" class="btn-reset" onclick="resetFuelForm()" title="Clear Form"><span class="material-icons" style="font-size: 18px;">restart_alt</span></button>
                         </div>
                         
                         <div class="date-input-wrapper mb-3" style="height: 54px; width: 100%;">
                             <span class="date-floating-label">Refuel Date</span>
-                            <input type="text" id="fuelDate" placeholder="DD-MMM" inputmode="numeric" oninput="FinApp.handleDateOnlyFormat(this, event)" style="width:100%; text-align: left; padding-left: 12px; padding-top: 16px;" required>
+                            <input type="text" id="fuelDate" placeholder="DD-MMM" inputmode="numeric" oninput="handleDateOnlyFormat(this, event)" style="width:100%; text-align: left; padding-left: 12px; padding-top: 16px;" required>
                         </div>
                         
                         <div class="row g-2 mb-3">
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelOdo" required oninput="FinApp.debouncedCalcFuelLive()"><label>Main Odo (km)</label></div></div>
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelFTrip" step="0.1" required oninput="FinApp.debouncedCalcFuelLive()"><label>F-Trip (km)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelOdo" required oninput="debouncedCalcFuelLive()"><label>Main Odo (km)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelFTrip" step="0.1" required oninput="debouncedCalcFuelLive()"><label>F-Trip (km)</label></div></div>
                         </div>
                         <div class="row g-2 mb-3">
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelAmount" required oninput="FinApp.debouncedCalcFuelLive()"><label>Amount (₹)</label></div></div>
-                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelRate" required oninput="FinApp.debouncedCalcFuelLive()"><label>Rate (₹/L)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelAmount" required oninput="debouncedCalcFuelLive()"><label>Amount (₹)</label></div></div>
+                            <div class="col-6"><div class="form-floating"><input type="number" class="form-control" id="fuelRate" required oninput="debouncedCalcFuelLive()"><label>Rate (₹/L)</label></div></div>
                         </div>
 
                         <div class="row g-2 mb-3">
@@ -396,7 +385,7 @@
             <!-- Sub-Tab 4: Expense Insights -->
             <div id="expense-insights-pane" style="display: none;">
                 <div class="premium-card mb-3 p-2 border-0 d-flex justify-content-end align-items-center" style="background: var(--input-bg);">
-                    <select id="insightsFilter" class="form-select form-select-sm border-0 bg-transparent fw-bold" style="box-shadow: none; color: var(--text-main); width: auto;" onchange="FinApp.handleInsightsFilterChange()">
+                    <select id="insightsFilter" class="form-select form-select-sm border-0 bg-transparent fw-bold" style="box-shadow: none; color: var(--text-main); width: auto;" onchange="handleInsightsFilterChange()">
                         <option value="current">Current Month</option>
                         <option value="all">All-Time Filter</option>
                     </select>
@@ -457,11 +446,11 @@
             </div>
             <div class="date-input-wrapper mb-4" style="height: 54px;">
                 <span class="date-floating-label">Payment Date</span>
-                <input type="text" id="settleDate" placeholder="DD-MMM" inputmode="numeric" oninput="FinApp.handleDateAutoFormat(this, event, true)" style="width:100%; text-align: left; padding-left: 12px; padding-top: 16px;">
+                <input type="text" id="settleDate" placeholder="DD-MMM" inputmode="numeric" oninput="handleDateAutoFormat(this, event, true)" style="width:100%; text-align: left; padding-left: 12px; padding-top: 16px;">
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn w-50" data-bs-dismiss="modal" style="background: var(--input-bg); color: var(--text-main); border: 1px solid var(--input-border); border-radius: 12px; font-weight: 600;">Cancel</button>
-                <button type="button" class="btn w-50" onclick="FinApp.confirmSettlement()" style="background-color: var(--primary); color: white; border-radius: 12px; font-weight: 600;">Save</button>
+                <button type="button" class="btn w-50" onclick="confirmSettlement()" style="background-color: var(--primary); color: white; border-radius: 12px; font-weight: 600;">Save</button>
             </div>
           </div>
         </div>
@@ -482,12 +471,1088 @@
         </li>
     </ul>
 
-    
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Modular Architecture Modules -->
-    <script src="js/config.js"></script>
-    <script src="js/math.js"></script>
-    <script src="js/db.js"></script>
-    <script src="js/app.js"></script>
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbxw50bYSCs1TSMYGm5HaOsc-y0jf2mAtE8l56_2NhYgI4HxQmtRQhP-9O4cKLC3vYxgsw/exec"; 
+        const AUTH_TOKEN = "FC_SECURE_AUTH_2026"; 
+        
+        let cachedSalaryData = []; 
+        let cachedFuelData = [];
+        let currentExpMonth = new Date().getMonth() + 1; 
+        let currentExpYear = new Date().getFullYear();
+        let activeSettleRow = null; 
+        let sortableInitialized = false;
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) { clearTimeout(timeout); timeout = setTimeout(() => func.apply(this, args), wait); };
+        }
+
+        function hapticTap() { if(navigator.vibrate) navigator.vibrate(30); }
+        function hapticSuccess() { if(navigator.vibrate) navigator.vibrate([50, 50, 50]); }
+        function hapticError() { if(navigator.vibrate) navigator.vibrate([150, 50, 150]); }
+
+        function initSortable() {
+            if (sortableInitialized) return;
+            const lists = ['Home', 'Misc', 'EMI', 'Borrowed', 'Lent'];
+            lists.forEach(cat => {
+                const el = document.getElementById(`expense-list-${cat}`);
+                if (el) {
+                    Sortable.create(el, {
+                        handle: '.drag-handle',
+                        animation: 150,
+                        ghostClass: 'sortable-ghost',
+                        fallbackTolerance: 3, 
+                        onEnd: function() {
+                            if (cat === 'Home' || cat === 'Misc') debouncedAutoSaveExpenses();
+                            else debouncedAutoSaveObligations();
+                        }
+                    });
+                }
+            });
+            sortableInitialized = true;
+        }
+
+        const monthMap = { 
+            "JAN":1, "FEB":2, "MAR":3, "APR":4, "MAY":5, "JUN":6, "JUL":7, "AUG":8, "SEP":9, "OCT":10, "NOV":11, "DEC":12,
+            "JANUARY":1, "FEBRUARY":2, "MARCH":3, "APRIL":4, "JUNE":6, "JULY":7, "AUGUST":8, "SEPTEMBER":9, "OCTOBER":10, "NOVEMBER":11, "DECEMBER":12 
+        };
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+        function parseDateInfo(str) {
+            if (!str) return { m: 0, y: 0 };
+            let s = String(str).trim().toUpperCase().replace(/['"]/g, '');
+            let parts = s.split(/[-/\s]+/);
+            let m = 0, y = 0;
+            for (let p of parts) {
+                if (monthMap[p]) { m = monthMap[p]; } 
+                else if (!isNaN(p) && p.length === 4) { y = parseInt(p); } 
+                else if (!isNaN(p) && p.length === 2) { y = 2000 + parseInt(p); }
+            }
+            if (m === 0 || y === 0) {
+                for (let key in monthMap) { if (s.includes(key)) { m = monthMap[key]; break; } }
+                let yearMatch = s.match(/\d{2,4}/g);
+                if (yearMatch) {
+                    let yr = yearMatch[yearMatch.length - 1];
+                    y = yr.length === 2 ? 2000 + parseInt(yr) : parseInt(yr);
+                }
+            }
+            return { m, y };
+        }
+
+        function getSortValue(str) { let { m, y } = parseDateInfo(str); return m === 0 ? 0 : (y * 100) + m; }
+        
+        function formatShortDate(str) {
+            let { m, y } = parseDateInfo(str); if (m === 0) return "N/A";
+            let mName = Object.keys(monthMap).find(key => monthMap[key] === m && key.length === 3) || "MON";
+            return `${mName} '${String(y).slice(-2)}`;
+        }
+
+        function getAnnualInterestRate(str) {
+            let { m, y } = parseDateInfo(str); if (m === 0 || isNaN(y)) return 0.0825;
+            let fyStartYear = (m >= 4) ? y : y - 1;
+            if (fyStartYear >= 2023) return 0.0825; if (fyStartYear === 2022) return 0.0815;
+            if (fyStartYear === 2021) return 0.0810; if (fyStartYear === 2020) return 0.0850; return 0.0825;
+        }
+
+        function renderInsights() {
+            if (!cachedSalaryData || cachedSalaryData.length === 0) {
+                document.getElementById("displayInHand").innerText = "₹ 0"; 
+                document.getElementById("displayTotalPF").innerText = "₹ 0";
+                document.getElementById("displayRecordRange").innerText = "NO DATA"; 
+                document.getElementById("displayMonthCount").innerText = "0 Months Tracked";
+                document.getElementById("displayTotalTax").innerText = "₹ 0"; 
+                document.getElementById("displayGratuity").innerText = "₹ 0"; 
+                return;
+            }
+            
+            let sortedData = [...cachedSalaryData].sort((a, b) => getSortValue(a.monthYear) - getSortValue(b.monthYear));
+            let totalInHandAllTime = 0, totalEmployeePF = 0, totalEmployerPF = 0, totalPensionEPS = 0;
+            let runningBalance = 0, accumulatedInterest = 0, totalLifetimeInterest = 0, totalTaxAllTime = 0;
+
+            let startRecord = formatShortDate(sortedData[0].monthYear); 
+            let endRecord = formatShortDate(sortedData[sortedData.length - 1].monthYear);
+            document.getElementById("displayRecordRange").innerText = `${startRecord} to ${endRecord}`;
+            document.getElementById("displayMonthCount").innerText = `${sortedData.length} Months Tracked`;
+
+            sortedData.forEach(row => {
+                totalInHandAllTime += ((Number(row.totalEarnings) || 0) - (Number(row.totalDeductions) || 0));
+                totalTaxAllTime += (Number(row.taxDeduction) || 0);
+                let empPF = Number(row.employeePF) || 0; let { m, y } = parseDateInfo(row.monthYear);
+                accumulatedInterest += runningBalance * (getAnnualInterestRate(row.monthYear) / 12);
+                
+                if (empPF > 0) {
+                    let epsCut = (empPF >= 1800) ? 1250 : Math.round(empPF * (8.33 / 12));
+                    let employerPF = empPF - epsCut;
+                    totalEmployeePF += empPF; totalEmployerPF += employerPF; totalPensionEPS += epsCut;
+                    runningBalance += (empPF + employerPF);
+                }
+                if (m === 3) { runningBalance += accumulatedInterest; totalLifetimeInterest += accumulatedInterest; accumulatedInterest = 0; }
+            });
+
+            document.getElementById("displayInHand").innerText = "₹ " + Math.round(totalInHandAllTime).toLocaleString("en-IN");
+            document.getElementById("displayTotalPF").innerText = "₹ " + Math.round(runningBalance + accumulatedInterest).toLocaleString("en-IN");
+            document.getElementById("displayEmpPF").innerText = "₹" + Math.round(totalEmployeePF).toLocaleString("en-IN");
+            document.getElementById("displayEmployerPF").innerText = "₹" + Math.round(totalEmployerPF).toLocaleString("en-IN");
+            document.getElementById("displayInterestEarned").innerText = "₹" + Math.round(totalLifetimeInterest + accumulatedInterest).toLocaleString("en-IN");
+            document.getElementById("displayPension").innerText = "₹" + Math.round(totalPensionEPS).toLocaleString("en-IN");
+            document.getElementById("displayTotalTax").innerText = "₹ " + Math.round(totalTaxAllTime).toLocaleString("en-IN");
+            document.getElementById("displayGratuity").innerText = "₹ " + Math.round(Number(sortedData[sortedData.length - 1].gratuity) || 0).toLocaleString("en-IN");
+        }
+
+        async function renderExpenseInsights() {
+            const filter = document.getElementById('insightsFilter').value;
+            let rawExpData = []; let rawOblData = [];
+            const db = await dbPromise;
+
+            if (filter === 'all') {
+                const allExp = await db.transaction('expenses', 'readonly').objectStore('expenses').getAll();
+                allExp.forEach(record => { rawExpData = rawExpData.concat(record.items || []); });
+                const allObl = await db.transaction('obligations', 'readonly').objectStore('obligations').getAll();
+                allObl.forEach(record => { rawOblData = rawOblData.concat(record.items || []); });
+            } else {
+                const expRecord = await db.transaction('expenses', 'readonly').objectStore('expenses').get(getExpStorageKey());
+                rawExpData = expRecord ? expRecord.items : []; 
+                const oblRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(getOblStorageKey());
+                rawOblData = oblRecord ? oblRecord.items : []; 
+            }
+
+            let catTotals = { "Fixed": 0, "Variable": 0, "LentPending": 0, "BorrowedPending": 0 };
+            
+            rawExpData.forEach(item => {
+                const amt = parseFloat(item.amt) || 0;
+                if(item.category === "Home" || item.category === "Misc") catTotals.Variable += amt;
+            });
+
+            rawOblData.forEach(item => {
+                const amt = parseFloat(item.amt) || 0;
+                if(item.category === "EMI") catTotals.Fixed += amt;
+                else if(item.category === "Lent" && !item.isDone) catTotals.LentPending += amt;
+                else if(item.category === "Borrowed" && !item.isDone) catTotals.BorrowedPending += amt;
+            });
+
+            let totalFuel = 0, avgMileage = 0;
+            const targetMonthShort = Object.keys(monthMap).find(key => monthMap[key] === currentExpMonth && key.length === 3) || "";
+
+            let sortedFuel = [...cachedFuelData].sort((a,b) => a.odo - b.odo);
+            let totalDistance = 0, totalConsumedLiters = 0;
+
+            if (filter === 'all') {
+                cachedFuelData.forEach(f => { totalFuel += f.amount; });
+                if (sortedFuel.length > 1) {
+                    for (let i = 1; i < sortedFuel.length; i++) {
+                        let curr = sortedFuel[i];
+                        let prev = sortedFuel[i-1];
+                        let dist = (curr.odo - (curr.fTrip || 0)) - (prev.odo - (prev.fTrip || 0));
+                        let lit = prev.amount / prev.rate;
+                        if (dist > 0 && lit > 0) { totalDistance += dist; totalConsumedLiters += lit; }
+                    }
+                }
+            } else {
+                const monthFuel = cachedFuelData.filter(f => {
+                    if (!f.date) return false;
+                    const parts = f.date.split('-');
+                    return parts.length >= 3 && parts[1] === targetMonthShort && parseInt(parts[2]) === currentExpYear;
+                });
+                monthFuel.forEach(f => { totalFuel += f.amount; });
+                
+                if (sortedFuel.length > 1) {
+                    for (let i = 1; i < sortedFuel.length; i++) {
+                        let curr = sortedFuel[i];
+                        let prev = sortedFuel[i-1];
+                        if (curr.date && curr.date.includes(targetMonthShort + "-" + currentExpYear)) {
+                            let dist = (curr.odo - (curr.fTrip || 0)) - (prev.odo - (prev.fTrip || 0));
+                            let lit = prev.amount / prev.rate;
+                            if (dist > 0 && lit > 0) { totalDistance += dist; totalConsumedLiters += lit; }
+                        }
+                    }
+                }
+            }
+            if (totalConsumedLiters > 0) avgMileage = totalDistance / totalConsumedLiters;
+
+            document.getElementById('insExpTitle').innerText = filter === 'all' ? "All-Time Liabilities vs Spend" : "Month Liabilities vs Spend";
+            document.getElementById('insFuelTitle').innerText = filter === 'all' ? "All-Time Fuel Spent" : "Month Fuel Spent";
+            const milTitle = filter === 'all' ? "Avg Lifetime Mileage: " : "Avg Month Mileage: ";
+            
+            document.getElementById('insTotalOutflow').innerText = "₹ " + Math.round(catTotals.Fixed + catTotals.Variable).toLocaleString("en-IN");
+            document.getElementById('insTotalFuel').innerText = "₹ " + Math.round(totalFuel).toLocaleString("en-IN");
+            document.getElementById('insCatFixed').innerText = Math.round(catTotals.Fixed).toLocaleString("en-IN");
+            document.getElementById('insCatVar').innerText = Math.round(catTotals.Variable).toLocaleString("en-IN");
+            document.getElementById('insLent').innerText = "₹ " + Math.round(catTotals.LentPending).toLocaleString("en-IN");
+            document.getElementById('insBorrowed').innerText = "₹ " + Math.round(catTotals.BorrowedPending).toLocaleString("en-IN");
+
+            const tot = (catTotals.Fixed + catTotals.Variable) || 1; 
+            document.getElementById('barLiab').style.width = (catTotals.Fixed / tot * 100) + "%";
+            document.getElementById('barVar').style.width = (catTotals.Variable / tot * 100) + "%";
+            
+            if (avgMileage > 0) document.getElementById('insAvgMileage').innerText = `${milTitle}${avgMileage.toFixed(1)} km/l`;
+            else document.getElementById('insAvgMileage').innerText = `${milTitle}-- km/l`;
+        }
+
+        const dbPromise = idb.openDB('FinCenterDB', 3, {
+            upgrade(db) {
+                if (!db.objectStoreNames.contains('salary')) db.createObjectStore('salary', { keyPath: 'monthYear' });
+                if (!db.objectStoreNames.contains('syncQueue')) db.createObjectStore('syncQueue', { keyPath: 'id', autoIncrement: true });
+                if (!db.objectStoreNames.contains('fuel')) db.createObjectStore('fuel', { keyPath: 'monthYear' });
+                if (!db.objectStoreNames.contains('expenses')) db.createObjectStore('expenses', { keyPath: 'monthYear' });
+                if (!db.objectStoreNames.contains('obligations')) db.createObjectStore('obligations', { keyPath: 'monthYear' });
+                if (!db.objectStoreNames.contains('metadata')) db.createObjectStore('metadata');
+            }
+        });
+
+        async function getMeta(key) { const db = await dbPromise; return await db.transaction('metadata', 'readonly').objectStore('metadata').get(key) || '0'; }
+        async function setMeta(key, val) { const db = await dbPromise; await db.transaction('metadata', 'readwrite').objectStore('metadata').put(val, key); }
+
+        async function flushSyncQueue() {
+            if (!navigator.onLine) return;
+            const db = await dbPromise;
+            const queue = await db.transaction('syncQueue', 'readonly').objectStore('syncQueue').getAll();
+            if (queue.length === 0) return;
+
+            for (let q of queue) {
+                try { await fetch(API_URL, { method: "POST", body: JSON.stringify(q.payload) }); } 
+                catch(e) { return; } 
+            }
+            await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').clear();
+        }
+        window.addEventListener('online', flushSyncQueue);
+
+        window.onload = async () => {
+            initTheme(); 
+            document.getElementById('fuelDate').value = ""; 
+            
+            const db = await dbPromise; 
+            cachedSalaryData = await db.transaction('salary').objectStore('salary').getAll();
+            const rawFuel = await db.transaction('fuel').objectStore('fuel').getAll();
+            cachedFuelData = rawFuel.map(f => f.items).flat(); 
+            
+            renderInsights(); 
+            await loadExpenses();
+            await loadObligations();
+            initSortable();
+            
+            syncWithSheetQuietly(false); 
+            fetchCloudExpenses(false); 
+            fetchCloudObligations(false);
+            fetchCloudFuel(false); 
+            
+            flushSyncQueue();
+            if(navigator.serviceWorker) navigator.serviceWorker.register('sw.js');
+        };
+
+        function resetSalaryForm() {
+            hapticTap();
+            document.getElementById("salaryForm").reset();
+            document.querySelectorAll('.is-fetched').forEach(el => el.classList.remove('is-fetched'));
+            document.getElementById('monthPart').focus();
+        }
+
+        function resetFuelForm() {
+            hapticTap();
+            document.getElementById("fuelForm").reset();
+            document.getElementById('fuelDate').value = "";
+            document.getElementById('fuelLiveLiters').innerText = "0.0 L";
+            document.getElementById('fuelLiveMileage').innerText = "-- km/l";
+        }
+
+        function toggleExpenseSubTab(view) {
+            hapticTap();
+            document.getElementById('expense-daily-pane').style.display = view === 'daily' ? 'block' : 'none';
+            document.getElementById('expense-obl-pane').style.display = view === 'obl' ? 'block' : 'none';
+            document.getElementById('expense-fuel-pane').style.display = view === 'fuel' ? 'block' : 'none';
+            document.getElementById('expense-insights-pane').style.display = view === 'insights' ? 'block' : 'none';
+            
+            const monthNav = document.getElementById('global-exp-month-nav');
+            if (view === 'insights') {
+                const filter = document.getElementById('insightsFilter').value;
+                monthNav.style.display = filter === 'all' ? 'none' : 'flex';
+                renderExpenseInsights();
+            } else {
+                monthNav.style.display = 'flex'; 
+                if(view === 'fuel') prepareFuelUI();
+            }
+        }
+
+        function handleInsightsFilterChange() {
+            hapticTap();
+            const filter = document.getElementById('insightsFilter').value;
+            document.getElementById('global-exp-month-nav').style.display = (filter === 'all') ? 'none' : 'flex';
+            renderExpenseInsights();
+        }
+
+        function smartUncheck(elem, isObligation = false) {
+            const row = elem.closest('.exp-row');
+            if (row.classList.contains('is-done')) {
+                row.classList.remove('is-done');
+                hapticTap(); 
+                
+                const btn = row.querySelector('.exp-checkbox');
+                if (btn && btn.classList.contains('btn-settle-done')) {
+                    btn.classList.remove('btn-settle-done');
+                    btn.className = 'btn-settle';
+                    btn.innerHTML = '₹';
+                    btn.setAttribute('onclick', 'openSettleModal(this)');
+                }
+            }
+        }
+
+        function checkDuplicateRow(elem, isObligation = false) {
+            const row = elem.closest('.exp-row');
+            const desc = row.querySelector('.exp-desc').value.trim().toLowerCase();
+            const amt = parseFloat(row.querySelector('.exp-amt').value);
+            const isDone = row.classList.contains('is-done');
+
+            if (!desc || isNaN(amt) || isDone) return;
+            const contextPaneId = isObligation ? '#expense-obl-pane' : '#expense-daily-pane';
+            const allRows = Array.from(document.querySelectorAll(`${contextPaneId} .exp-row`));
+            let duplicateFound = false;
+
+            for (let r of allRows) {
+                if (r === row) continue;
+                const rDesc = r.querySelector('.exp-desc').value.trim().toLowerCase();
+                const rAmt = parseFloat(r.querySelector('.exp-amt').value);
+                const rIsDone = r.classList.contains('is-done');
+                if (rDesc === desc && rAmt === amt && !rIsDone) { duplicateFound = true; break; }
+            }
+
+            if (duplicateFound) {
+                hapticError();
+                alert(`Duplicate Blocked: A pending item for "${desc}" of ₹${amt} already exists!`);
+                row.querySelector('.exp-amt').value = ""; 
+                if(isObligation) { calcObligationTotal(); debouncedAutoSaveObligations(); }
+                else { calcExpenseTotal(); debouncedAutoSaveExpenses(); }
+            }
+        }
+
+        async function fetchCloudFuel(forceHardSync = false) {
+            const lastSync = forceHardSync ? '0' : await getMeta('lastFuelSync');
+            try {
+                const response = await fetch(`${API_URL}?type=fuel&since=${lastSync}&token=${AUTH_TOKEN}`);
+                const res = await response.json();
+                if(res.status === "not_modified") return; 
+                
+                if (res.data) {
+                    cachedFuelData = res.data; 
+                    const db = await dbPromise; 
+                    await db.transaction('fuel', 'readwrite').objectStore('fuel').put({ monthYear: 'ALL', items: cachedFuelData });
+                    await setMeta('lastFuelSync', res.timestamp);
+                }
+            } catch(e) {}
+        }
+
+        function prepareFuelUI() {
+            if(cachedFuelData.length > 0) {
+                const sorted = [...cachedFuelData].sort((a,b) => a.odo - b.odo); 
+                document.getElementById('fuelLastOdo').innerText = sorted[sorted.length - 1].odo;
+            }
+        }
+
+        function calcFuelLive() {
+            const amt = parseFloat(document.getElementById('fuelAmount').value) || 0; 
+            const rate = parseFloat(document.getElementById('fuelRate').value) || 0;
+            const currentOdo = parseFloat(document.getElementById('fuelOdo').value) || 0; 
+            const currentFTrip = parseFloat(document.getElementById('fuelFTrip').value) || 0;
+
+            let liters = 0; 
+            if (amt > 0 && rate > 0) liters = amt / rate; 
+            document.getElementById('fuelLiveLiters').innerText = liters.toFixed(2) + " L";
+
+            if (cachedFuelData.length > 0 && currentOdo > 0) {
+                const sorted = [...cachedFuelData].sort((a,b) => a.odo - b.odo); 
+                const lastEntry = sorted[sorted.length - 1];
+                const lastOdo = lastEntry.odo || 0;
+                const lastFTrip = lastEntry.fTrip || 0;
+                const lastAmount = lastEntry.amount || 0;
+                const lastRate = lastEntry.rate || 0;
+
+                let lastLiters = 0;
+                if (lastAmount > 0 && lastRate > 0) lastLiters = lastAmount / lastRate;
+
+                const currentTrueReserve = currentOdo - currentFTrip;
+                const lastTrueReserve = lastOdo - lastFTrip;
+                const distance = currentTrueReserve - lastTrueReserve;
+
+                if (distance > 0 && lastLiters > 0 && currentOdo > lastOdo) { 
+                    document.getElementById('fuelLiveMileage').innerText = (distance / lastLiters).toFixed(1) + " km/l";
+                } else { 
+                    document.getElementById('fuelLiveMileage').innerText = "-- km/l"; 
+                }
+            } else { 
+                document.getElementById('fuelLiveMileage').innerText = "-- km/l"; 
+            }
+        }
+
+        const debouncedCalcFuelLive = debounce(calcFuelLive, 150);
+
+        document.getElementById("fuelForm").addEventListener("submit", async function(e) {
+            e.preventDefault(); 
+            const btn = document.getElementById("saveFuelBtn"); 
+            const originalHtml = btn.innerHTML;
+            
+            const fuelDateInput = document.getElementById('fuelDate').value.trim();
+            if(fuelDateInput.length < 5) { alert("Please enter a valid Refuel Date (e.g. 05-OCT)"); return; }
+            const payloadDate = fuelDateInput + "-" + currentExpYear;
+            const payloadOdo = parseFloat(document.getElementById('fuelOdo').value);
+
+            if (cachedFuelData.some(f => f.odo === payloadOdo)) { 
+                hapticError(); 
+                alert(`Duplicate Blocked: Fuel entry for ${payloadOdo} km already exists!`); 
+                return; 
+            }
+
+            btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
+            const payload = { 
+                token: AUTH_TOKEN, 
+                type: "fuel", 
+                monthYear: `${currentExpYear}-${currentExpMonth}`, 
+                date: payloadDate,
+                odo: payloadOdo, 
+                fTrip: parseFloat(document.getElementById('fuelFTrip').value) || 0, 
+                amount: parseFloat(document.getElementById('fuelAmount').value), 
+                rate: parseFloat(document.getElementById('fuelRate').value) 
+            };
+            
+            cachedFuelData.push(payload); 
+            const db = await dbPromise;
+            await db.transaction('fuel', 'readwrite').objectStore('fuel').put({ monthYear: 'ALL', items: cachedFuelData });
+
+            try {
+                await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; btn.style.backgroundColor = "#10b981";
+                setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; resetFuelForm(); prepareFuelUI(); calcFuelLive(); }, 1500);
+            } catch(err) {
+                hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
+                await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
+                setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; }, 2000);
+            }
+        });
+
+        function getExpStorageKey() { return `exp_${currentExpYear}_${currentExpMonth}`; }
+        function getOblStorageKey() { return `obl_${currentExpYear}_${currentExpMonth}`; }
+
+        async function changeExpMonth(offset) {
+            hapticTap(); currentExpMonth += offset;
+            if (currentExpMonth > 12) { currentExpMonth = 1; currentExpYear++; } else if (currentExpMonth < 1) { currentExpMonth = 12; currentExpYear--; }
+            
+            document.getElementById('expMonthLabel').innerText = `${monthNames[currentExpMonth - 1]} ${currentExpYear}`;
+            
+            await loadExpenses();
+            await loadObligations();
+            initSortable();
+            if(document.getElementById('view-exp-insights').checked) renderExpenseInsights();
+        }
+        
+        function handleDateOnlyFormat(elem, event) {
+            const isBackspace = event && event.inputType === 'deleteContentBackward';
+            let val = elem.value.replace(/[^0-9-A-Z]/gi, ''); 
+            if (isBackspace) return;
+            let numVal = val.replace(/[^0-9]/g, '');
+            if (numVal.length > 2) numVal = numVal.slice(0, 2); 
+            if (numVal.length === 2 && val.length <= 2) {
+                const activeMonthShort = Object.keys(monthMap).find(key => monthMap[key] === currentExpMonth && key.length === 3) || "SEP";
+                elem.value = `${numVal}-${activeMonthShort}`;
+                setTimeout(() => elem.setSelectionRange(elem.value.length, elem.value.length), 0);
+            }
+        }
+
+        function handleDateAutoFormat(elem, event, isObligation = false) {
+            const isBackspace = event && event.inputType === 'deleteContentBackward';
+            let val = elem.value.replace(/[^0-9-A-Z]/gi, ''); 
+            
+            if (isBackspace) {
+                smartUncheck(elem, isObligation); 
+                if(isObligation) debouncedAutoSaveObligations(); else debouncedAutoSaveExpenses(); 
+                return;
+            }
+
+            let numVal = val.replace(/[^0-9]/g, '');
+            if (numVal.length > 2) numVal = numVal.slice(0, 2); 
+
+            if (numVal.length === 2 && val.length <= 2) {
+                const activeMonthShort = Object.keys(monthMap).find(key => monthMap[key] === currentExpMonth && key.length === 3) || "SEP";
+                elem.value = `${numVal}-${activeMonthShort}`;
+                handleAutoRow(elem, isObligation);
+                setTimeout(() => elem.setSelectionRange(elem.value.length, elem.value.length), 0);
+            }
+            
+            smartUncheck(elem, isObligation);
+            if(isObligation) debouncedAutoSaveObligations(); else debouncedAutoSaveExpenses();
+        }
+
+        function openSettleModal(btn) {
+            hapticTap();
+            activeSettleRow = btn.closest('.exp-row');
+            const desc = activeSettleRow.querySelector('.exp-desc').value.trim();
+            const amt = parseFloat(activeSettleRow.querySelector('.exp-amt').value);
+            
+            if (!desc || isNaN(amt)) return;
+
+            document.getElementById('settleTitle').innerText = `Settle: ${desc}`;
+            document.getElementById('settleAmt').value = ''; 
+            document.getElementById('settleAmt').placeholder = `Max: ${amt}`; 
+            document.getElementById('settleDate').value = ""; 
+            
+            const modalElement = document.getElementById('settleModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+            modal.show();
+        }
+
+        async function confirmSettlement() {
+            if (!activeSettleRow) return;
+            
+            const originalAmt = parseFloat(activeSettleRow.querySelector('.exp-amt').value);
+            const paidAmtStr = document.getElementById('settleAmt').value;
+            const paidAmt = paidAmtStr ? parseFloat(paidAmtStr) : 0;
+            let settleDate = document.getElementById('settleDate').value.trim();
+            const desc = activeSettleRow.querySelector('.exp-desc').value.trim();
+            
+            if (isNaN(paidAmt) || paidAmt <= 0) {
+                alert("Please enter a valid amount.");
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to log a repayment of ₹${paidAmt} for "${desc}"?`)) {
+                return;
+            }
+            
+            const category = activeSettleRow.getAttribute('data-category');
+            const origin = activeSettleRow.getAttribute('data-origin');
+            const isCarriedOver = activeSettleRow.getAttribute('data-carried-over') === 'true';
+
+            const modalElement = document.getElementById('settleModal');
+            bootstrap.Modal.getInstance(modalElement).hide();
+
+            if (paidAmt >= originalAmt) {
+                activeSettleRow.classList.add('is-done');
+                if (settleDate) activeSettleRow.querySelector('.exp-date').value = settleDate;
+            } else {
+                const remaining = originalAmt - paidAmt;
+                activeSettleRow.querySelector('.exp-amt').value = remaining;
+                
+                const receiptDesc = `Repaid: ${desc}`;
+                const receiptDate = settleDate || "DONE";
+                const receiptRow = createRowHtml(receiptDesc, paidAmt, receiptDate, true, category, true, getOblStorageKey(), false);
+                activeSettleRow.parentNode.insertBefore(receiptRow, activeSettleRow.nextSibling);
+            }
+            
+            hapticSuccess();
+            calcObligationTotal();
+            await autoSaveObligations();
+            await loadObligations(); 
+            initSortable();
+        }
+
+        function createRowHtml(desc, amt, dateStr, isDone, category, isObligation, origin = "", isCarriedOver = false) {
+            const row = document.createElement('div'); 
+            row.className = `exp-row ${isDone ? 'is-done' : ''}`;
+            row.setAttribute('data-category', category);
+            
+            row.setAttribute('data-origin', origin);
+            if (isCarriedOver) row.setAttribute('data-carried-over', 'true');
+            
+            let btnHtml = '';
+            
+            if (isObligation && (category === 'Lent' || category === 'Borrowed')) {
+                if (isDone) {
+                    btnHtml = `<button class="exp-checkbox btn-settle-done" onclick="toggleOblDone(this)" type="button"><span class="material-icons" style="font-size: 16px;">check</span></button>`;
+                } else {
+                    btnHtml = `<button class="btn-settle" onclick="openSettleModal(this)" type="button">₹</button>`;
+                }
+            } else {
+                const checkFunc = isObligation ? `toggleOblDone(this)` : `toggleExpDone(this)`;
+                btnHtml = `<button class="exp-checkbox" onclick="${checkFunc}" type="button"><span class="material-icons" style="font-size: 16px;">check</span></button>`;
+            }
+
+            const dupeFunc = isObligation ? `checkDuplicateRow(this, true)` : `checkDuplicateRow(this, false)`;
+            const uncheckFunc = isObligation ? `smartUncheck(this, true)` : `smartUncheck(this, false)`;
+            const saveFunc = isObligation ? `debouncedAutoSaveObligations()` : `debouncedAutoSaveExpenses()`;
+            const dateFunc = isObligation ? `handleDateAutoFormat(this, event, true)` : `handleDateAutoFormat(this, event, false)`;
+            const calcFunc = isObligation ? `calcObligationTotal()` : `calcExpenseTotal()`;
+            
+            const dragHtml = isDone ? `<div style="flex: 0 0 24px;"></div>` : `<div class="drag-handle"><span class="material-icons" style="font-size: 18px;">drag_indicator</span></div>`;
+
+            row.innerHTML = `
+                ${btnHtml}
+                <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 2;" value="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
+                <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
+                <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="flex: 1.2; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}">
+                ${dragHtml}
+            `;
+            return row;
+        }
+
+        async function loadExpenses() {
+            document.getElementById('expMonthLabel').innerText = `${monthNames[currentExpMonth - 1]} ${currentExpYear}`;
+            const cats = ['Home', 'Misc'];
+            const db = await dbPromise;
+            const currentOrigin = getExpStorageKey();
+            const record = await db.transaction('expenses', 'readonly').objectStore('expenses').get(currentOrigin);
+            const data = record ? record.items : [];
+            
+            cats.forEach(cat => {
+                const container = document.getElementById(`expense-list-${cat}`);
+                const compContainer = document.getElementById(`expense-completed-${cat}`);
+                container.innerHTML = '';
+                compContainer.innerHTML = '';
+                
+                const catData = data.filter(item => (item.category || 'Misc') === cat);
+                const pendingData = catData.filter(item => !item.isDone);
+                const completedData = catData.filter(item => item.isDone);
+                
+                if (pendingData.length === 0) { 
+                    container.appendChild(createRowHtml("", "", "", false, cat, false, currentOrigin, false)); 
+                } else {
+                    pendingData.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, false, currentOrigin, false)));
+                    const last = pendingData[pendingData.length - 1];
+                    if (last.desc || last.amt || last.date) container.appendChild(createRowHtml("", "", "", false, cat, false, currentOrigin, false));
+                }
+
+                let compTotal = 0;
+                completedData.forEach(item => {
+                    compTotal += parseFloat(item.amt) || 0;
+                    compContainer.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, false, currentOrigin, false));
+                });
+                document.getElementById(`done-${cat}`).innerText = Math.round(compTotal).toLocaleString("en-IN");
+            });
+            calcExpenseTotal();
+        }
+
+        async function loadObligations() {
+            const cats = ['EMI', 'Borrowed', 'Lent'];
+            const db = await dbPromise;
+            const currentOrigin = getOblStorageKey();
+            const record = await db.transaction('obligations', 'readonly').objectStore('obligations').get(currentOrigin);
+            let currentData = record ? record.items : [];
+            let carriedData = [];
+            
+            const allObls = await db.transaction('obligations', 'readonly').objectStore('obligations').getAll();
+            const currentSortVal = (currentExpYear * 100) + currentExpMonth;
+            
+            allObls.forEach(oblRecord => {
+                const recParts = oblRecord.monthYear.split('_'); 
+                const recSortVal = (parseInt(recParts[1]) * 100) + parseInt(recParts[2]);
+                if (recSortVal < currentSortVal) {
+                    oblRecord.items.forEach(item => {
+                        if (!item.isDone && (item.category === 'Lent' || item.category === 'Borrowed')) {
+                            if (!carriedData.some(d => d.desc.toLowerCase() === item.desc.toLowerCase() && d.category === item.category)) {
+                                carriedData.push({ ...item, origin: oblRecord.monthYear });
+                            }
+                        }
+                    });
+                }
+            });
+
+            cats.forEach(cat => {
+                const container = document.getElementById(`expense-list-${cat}`);
+                const compContainer = document.getElementById(`expense-completed-${cat}`);
+                container.innerHTML = '';
+                compContainer.innerHTML = '';
+                
+                const catCurrent = currentData.filter(item => item.category === cat);
+                const catCarried = carriedData.filter(item => item.category === cat);
+                
+                const pendingCurrent = catCurrent.filter(item => !item.isDone);
+                const completedCurrent = catCurrent.filter(item => item.isDone);
+
+                catCarried.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, item.origin, true)));
+                pendingCurrent.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, currentOrigin, false)));
+                
+                const last = pendingCurrent[pendingCurrent.length - 1];
+                if (!last || last.desc || last.amt || last.date) {
+                    container.appendChild(createRowHtml("", "", "", false, cat, true, currentOrigin, false));
+                }
+
+                let compTotal = 0;
+                completedCurrent.forEach(item => {
+                    compTotal += parseFloat(item.amt) || 0;
+                    compContainer.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, currentOrigin, false));
+                });
+                document.getElementById(`done-${cat}`).innerText = Math.round(compTotal).toLocaleString("en-IN");
+            });
+            calcObligationTotal();
+        }
+
+        function handleAutoRow(elem, isObligation) {
+            const val = elem.value.trim(); const row = elem.closest('.exp-row'); const nextRow = row.nextElementSibling;
+            const category = row.getAttribute('data-category');
+            const origin = isObligation ? getOblStorageKey() : getExpStorageKey();
+            const desc = row.querySelector('.exp-desc').value.trim(); const amt = row.querySelector('.exp-amt').value.trim(); const date = row.querySelector('.exp-date').value.trim();
+
+            if (!desc && !amt && !date && nextRow) {
+                const nD = nextRow.querySelector('.exp-desc').value.trim(); const nA = nextRow.querySelector('.exp-amt').value.trim(); const nDt = nextRow.querySelector('.exp-date').value.trim();
+                if (!nD && !nA && !nDt) { row.remove(); return; }
+            }
+
+            if (val.length >= 5 && !nextRow) { row.parentNode.appendChild(createRowHtml("", "", "", false, category, isObligation, origin, false)); } 
+            else if (val.length < 5 && nextRow) {
+                const d = nextRow.querySelector('.exp-desc').value; const a = nextRow.querySelector('.exp-amt').value; const dt = nextRow.querySelector('.exp-date').value;
+                if (!d && !a && !dt) nextRow.remove();
+            }
+        }
+
+        async function toggleExpDone(btn) { 
+            hapticTap(); 
+            btn.closest('.exp-row').classList.toggle('is-done'); 
+            calcExpenseTotal(); 
+            await autoSaveExpenses(); 
+            await loadExpenses(); 
+            initSortable();
+        }
+
+        async function toggleOblDone(btn) { 
+            hapticTap(); 
+            btn.closest('.exp-row').classList.toggle('is-done'); 
+            calcObligationTotal(); 
+            await autoSaveObligations(); 
+            await loadObligations(); 
+            initSortable();
+        }
+
+        function calcExpenseTotal() {
+            let grandTotal = 0, pendingTotal = 0;
+            let pendingCat = { "Home": 0, "Misc": 0 };
+            document.querySelectorAll('#expense-daily-pane .exp-row').forEach(row => {
+                const amt = parseFloat(row.querySelector('.exp-amt').value);
+                const isDone = row.classList.contains('is-done');
+                const cat = row.getAttribute('data-category');
+                if (!isNaN(amt) && amt > 0) { 
+                    grandTotal += amt; 
+                    if (!isDone) { 
+                        pendingTotal += amt; 
+                        if(pendingCat[cat] !== undefined) pendingCat[cat] += amt;
+                    } 
+                }
+            });
+            document.getElementById('trackedDailyTotal').innerText = Math.round(grandTotal).toLocaleString("en-IN");
+            document.getElementById('pendingDailyTotal').innerText = Math.round(pendingTotal).toLocaleString("en-IN");
+            document.getElementById('headerSum-Home').innerText = Math.round(pendingCat["Home"]).toLocaleString("en-IN");
+            document.getElementById('headerSum-Misc').innerText = Math.round(pendingCat["Misc"]).toLocaleString("en-IN");
+        }
+
+        function calcObligationTotal() {
+            let grandTotal = 0, pendingTotal = 0;
+            let pendingCat = { "EMI": 0, "Lent": 0, "Borrowed": 0 };
+            document.querySelectorAll('#expense-obl-pane .exp-row').forEach(row => {
+                const amt = parseFloat(row.querySelector('.exp-amt').value);
+                const isDone = row.classList.contains('is-done');
+                const cat = row.getAttribute('data-category');
+                if (!isNaN(amt) && amt > 0) { 
+                    grandTotal += amt; 
+                    if (!isDone) { 
+                        pendingTotal += amt; 
+                        if(pendingCat[cat] !== undefined) pendingCat[cat] += amt;
+                    } 
+                }
+            });
+            document.getElementById('trackedOblTotal').innerText = Math.round(grandTotal).toLocaleString("en-IN");
+            document.getElementById('pendingOblTotal').innerText = Math.round(pendingTotal).toLocaleString("en-IN");
+            document.getElementById('headerSum-EMI').innerText = Math.round(pendingCat["EMI"]).toLocaleString("en-IN");
+            document.getElementById('headerSum-Borrowed').innerText = Math.round(pendingCat["Borrowed"]).toLocaleString("en-IN");
+            document.getElementById('headerSum-Lent').innerText = Math.round(pendingCat["Lent"]).toLocaleString("en-IN");
+        }
+
+        async function autoSaveExpenses() {
+            const data = [];
+            const currentOrigin = getExpStorageKey();
+            
+            document.querySelectorAll('#expense-daily-pane .exp-row').forEach(row => {
+                const desc = row.querySelector('.exp-desc').value.trim(); const amtStr = row.querySelector('.exp-amt').value.trim(); 
+                const amt = amtStr ? parseFloat(amtStr) : 0; const date = row.querySelector('.exp-date').value.trim(); 
+                const isDone = row.classList.contains('is-done'); const category = row.getAttribute('data-category');
+                
+                if (desc || amtStr || date) { data.push({ desc, amt, date, isDone, category }); }
+            });
+            const db = await dbPromise; await db.transaction('expenses', 'readwrite').objectStore('expenses').put({ monthYear: currentOrigin, items: data });
+        }
+        
+        async function autoSaveObligations() {
+            const currentData = [];
+            const carriedOverUpdates = {}; 
+            const currentOrigin = getOblStorageKey();
+
+            document.querySelectorAll('#expense-obl-pane .exp-row').forEach(row => {
+                const desc = row.querySelector('.exp-desc').value.trim(); const amtStr = row.querySelector('.exp-amt').value.trim(); 
+                const amt = amtStr ? parseFloat(amtStr) : 0; const date = row.querySelector('.exp-date').value.trim(); 
+                const isDone = row.classList.contains('is-done'); const category = row.getAttribute('data-category');
+                const isCarriedOver = row.getAttribute('data-carried-over') === 'true'; const origin = row.getAttribute('data-origin');
+
+                if (desc || amtStr || date) { 
+                    const item = { desc, amt, date, isDone, category };
+                    if (isCarriedOver && origin && origin !== currentOrigin) {
+                        if (!carriedOverUpdates[origin]) carriedOverUpdates[origin] = [];
+                        carriedOverUpdates[origin].push(item);
+                    } else {
+                        currentData.push(item); 
+                    }
+                }
+            });
+            
+            const db = await dbPromise; 
+            await db.transaction('obligations', 'readwrite').objectStore('obligations').put({ monthYear: currentOrigin, items: currentData });
+
+            for (const [origin, updatedItems] of Object.entries(carriedOverUpdates)) {
+                const oldRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(origin);
+                if (oldRecord) {
+                    let oldItems = oldRecord.items;
+                    updatedItems.forEach(uItem => {
+                        const idx = oldItems.findIndex(oi => oi.desc.toLowerCase() === uItem.desc.toLowerCase() && oi.category === uItem.category);
+                        if (idx !== -1) {
+                            oldItems[idx].amt = uItem.amt; oldItems[idx].isDone = uItem.isDone; oldItems[idx].date = uItem.date; 
+                        }
+                    });
+                    await db.transaction('obligations', 'readwrite').objectStore('obligations').put({ monthYear: origin, items: oldItems });
+                }
+            }
+            return Object.keys(carriedOverUpdates); 
+        }
+
+        const debouncedAutoSaveExpenses = debounce(autoSaveExpenses, 500);
+        const debouncedAutoSaveObligations = debounce(autoSaveObligations, 500);
+
+        async function syncExpensesToCloud() {
+            const btn = document.getElementById("saveExpensesBtn"); const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
+            
+            await autoSaveExpenses(); await loadExpenses(); initSortable();
+            
+            const db = await dbPromise;
+            const record = await db.transaction('expenses', 'readonly').objectStore('expenses').get(getExpStorageKey());
+            const payload = { token: AUTH_TOKEN, type: "expense", monthYear: `${currentExpYear}-${currentExpMonth}`, items: record ? record.items : [] };
+            
+            try {
+                const response = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error("Network error");
+                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; btn.style.backgroundColor = "#10b981";
+            } catch (error) {
+                hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
+                await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
+            }
+            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2500);
+        }
+
+        async function syncObligationsToCloud() {
+            const btn = document.getElementById("saveOblBtn"); const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
+            
+            const modifiedOldOrigins = await autoSaveObligations(); await loadObligations(); initSortable();
+            
+            const db = await dbPromise;
+            const currentOrigin = getOblStorageKey();
+            const currentRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(currentOrigin);
+            
+            const payloadsToSync = [{ token: AUTH_TOKEN, type: "obligation", monthYear: `${currentExpYear}-${currentExpMonth}`, items: currentRecord ? currentRecord.items : [] }];
+
+            for (const origin of modifiedOldOrigins) {
+                const oldRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(origin);
+                if (oldRecord) {
+                    const [prefix, y, m] = origin.split('_');
+                    payloadsToSync.push({ token: AUTH_TOKEN, type: "obligation", monthYear: `${y}-${m}`, items: oldRecord.items });
+                }
+            }
+            
+            try {
+                for (const payload of payloadsToSync) {
+                    const response = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error("Network error");
+                }
+                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; btn.style.backgroundColor = "#10b981";
+            } catch (error) {
+                hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
+                for (const payload of payloadsToSync) {
+                    await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
+                }
+            }
+            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2500);
+        }
+
+        async function fetchCloudExpenses(forceHardSync = false) {
+            const lastSync = forceHardSync ? '0' : await getMeta('lastExpSync');
+            try {
+                const response = await fetch(`${API_URL}?type=expense&since=${lastSync}&token=${AUTH_TOKEN}`);
+                const res = await response.json();
+                if(res.status === "not_modified") return;
+                
+                if (res.data) {
+                    const db = await dbPromise;
+                    await db.transaction('expenses', 'readwrite').objectStore('expenses').clear();
+
+                    const grouped = {};
+                    res.data.forEach(row => {
+                        if (!grouped[row.monthYear]) grouped[row.monthYear] = [];
+                        grouped[row.monthYear].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'Misc' });
+                    });
+                    
+                    const tx = db.transaction('expenses', 'readwrite');
+                    for (const [monthKey, items] of Object.entries(grouped)) {
+                        const [y, m] = monthKey.split('-'); 
+                        await tx.objectStore('expenses').put({ monthYear: `exp_${y}_${m}`, items: items });
+                    }
+                    await setMeta('lastExpSync', res.timestamp); 
+                    await loadExpenses();
+                    initSortable();
+                    
+                    if (document.getElementById('view-exp-insights').checked) renderExpenseInsights();
+                }
+            } catch(err) {}
+        }
+
+        async function fetchCloudObligations(forceHardSync = false) {
+            const lastSync = forceHardSync ? '0' : await getMeta('lastOblSync');
+            try {
+                const response = await fetch(`${API_URL}?type=obligation&since=${lastSync}&token=${AUTH_TOKEN}`);
+                const res = await response.json();
+                if(res.status === "not_modified") return;
+                
+                if (res.data) {
+                    const db = await dbPromise;
+                    await db.transaction('obligations', 'readwrite').objectStore('obligations').clear();
+
+                    const grouped = {};
+                    res.data.forEach(row => {
+                        if (!grouped[row.monthYear]) grouped[row.monthYear] = [];
+                        grouped[row.monthYear].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'EMI' });
+                    });
+                    
+                    const tx = db.transaction('obligations', 'readwrite');
+                    for (const [monthKey, items] of Object.entries(grouped)) {
+                        const [y, m] = monthKey.split('-'); 
+                        await tx.objectStore('obligations').put({ monthYear: `obl_${y}_${m}`, items: items });
+                    }
+                    await setMeta('lastOblSync', res.timestamp); 
+                    await loadObligations();
+                    initSortable();
+                    
+                    if (document.getElementById('view-exp-insights').checked) renderExpenseInsights();
+                }
+            } catch(err) {}
+        }
+
+        async function forceSyncAll() {
+            hapticTap();
+            const btn = document.getElementById("syncDataBtn");
+            const orig = btn.innerHTML;
+            btn.innerHTML = `<span class="material-icons" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span>`;
+            
+            await syncWithSheetQuietly(true);
+            await fetchCloudExpenses(true);
+            await fetchCloudObligations(true);
+            await fetchCloudFuel(true);
+            
+            setTimeout(() => { btn.innerHTML = orig; }, 1000);
+        }
+
+        async function forceAppUpdate() {
+            hapticTap(); document.getElementById("updateAppBtn").innerHTML = `<span class="material-icons" style="animation: spin 1s linear infinite;">sync</span>`;
+            if ('caches' in window) {
+                const names = await caches.keys(); await Promise.all(names.map(name => caches.delete(name)));
+            }
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister()));
+            }
+            
+            const db = await dbPromise;
+            await db.transaction('expenses', 'readwrite').objectStore('expenses').clear();
+            await db.transaction('obligations', 'readwrite').objectStore('obligations').clear();
+            await db.transaction('salary', 'readwrite').objectStore('salary').clear();
+            await db.transaction('fuel', 'readwrite').objectStore('fuel').clear();
+            await db.transaction('metadata', 'readwrite').objectStore('metadata').clear();
+            
+            setTimeout(() => window.location.reload(true), 600);
+        }
+        
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-bs-theme', savedTheme); document.getElementById('themeIcon').innerText = savedTheme === 'dark' ? 'light_mode' : 'dark_mode';
+        }
+        function toggleTheme() {
+            hapticTap(); const newTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-bs-theme', newTheme); localStorage.setItem('theme', newTheme); document.getElementById('themeIcon').innerText = newTheme === 'dark' ? 'light_mode' : 'dark_mode';
+        }
+        function toggleSalarySubTab(view) {
+            hapticTap();
+            document.getElementById('salary-entry-pane').style.display = view === 'entry' ? 'block' : 'none';
+            document.getElementById('salary-insights-pane').style.display = view === 'insights' ? 'block' : 'none';
+            if(view === 'insights') renderInsights();
+        }
+        document.querySelectorAll('.static-field').forEach(input => { input.addEventListener('focus', function() { this.classList.remove('is-fetched'); }); input.addEventListener('input', function() { this.classList.remove('is-fetched'); }); });
+        async function applyFetchedValue(id, val) { const el = document.getElementById(id); if (val) { el.value = val; el.classList.add('is-fetched'); } else { el.value = ""; el.classList.remove('is-fetched'); } }
+        
+        async function handleDateInput() {
+            const m = document.getElementById("monthPart").value.toUpperCase(); const y = document.getElementById("yearPart").value;
+            if (m.length === 3 && y.length === 4) {
+                const targetVal = getSortValue(`${m}-${y}`); if (targetVal === 0) return;
+                let priorRecord = null; let maxPriorVal = 0;
+                cachedSalaryData.forEach(row => { const rowVal = getSortValue(row.monthYear); if (rowVal < targetVal && rowVal > maxPriorVal) { maxPriorVal = rowVal; priorRecord = row; } });
+                if (!priorRecord && cachedSalaryData.length > 0) { let sorted = [...cachedSalaryData].sort((a,b) => getSortValue(a.monthYear) - getSortValue(b.monthYear)); priorRecord = sorted[sorted.length - 1]; }
+                
+                const empN = priorRecord ? priorRecord.empNumber : await getMeta('empNumber');
+                const bN = priorRecord ? priorRecord.bankName : await getMeta('bankName');
+                const bA = priorRecord ? priorRecord.bankAccount : await getMeta('bankAccount');
+                const grd = priorRecord ? priorRecord.grade : await getMeta('grade');
+                const uanNum = priorRecord ? priorRecord.uan : await getMeta('uan');
+                const taxR = priorRecord ? priorRecord.taxRegime : await getMeta('taxRegime');
+
+                applyFetchedValue("empNumber", empN); applyFetchedValue("bankName", bN);
+                applyFetchedValue("bankAccount", bA); applyFetchedValue("grade", grd);
+                applyFetchedValue("uan", uanNum); applyFetchedValue("taxRegime", taxR || "New");
+            }
+        }
+        
+        const debouncedHandleDateInput = debounce(handleDateInput, 400);
+
+        document.getElementById("monthPart").addEventListener("input", function() { if(this.value.length === 3) document.getElementById("yearPart").focus(); });
+        document.getElementById("yearPart").addEventListener("input", debouncedHandleDateInput);
+
+        async function syncWithSheetQuietly(forceHardSync = false) {
+            const lastSync = forceHardSync ? '0' : await getMeta('lastSalarySync');
+            try {
+                const response = await fetch(`${API_URL}?since=${lastSync}&token=${AUTH_TOKEN}`);
+                const res = await response.json();
+                if(res.status === "not_modified") {
+                    renderInsights();
+                } else if (res.data) {
+                    cachedSalaryData = res.data;
+                    const db = await dbPromise; const tx = db.transaction('salary', 'readwrite'); await tx.objectStore('salary').clear();
+                    for (let record of res.data) { await tx.objectStore('salary').put(record); }
+                    await setMeta('lastSalarySync', res.timestamp);
+                    renderInsights();
+                }
+            } catch (err) { renderInsights(); } 
+        }
+
+        document.getElementById("salaryForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const combinedMonthYear = document.getElementById("monthPart").value.toUpperCase() + "-" + document.getElementById("yearPart").value;
+            if (cachedSalaryData.some(row => row.monthYear && getSortValue(row.monthYear) === getSortValue(combinedMonthYear))) {
+                hapticError(); alert(`Record for ${combinedMonthYear} already exists!`); return;
+            }
+
+            const btn = document.getElementById("submitBtn"); const originalBtnHtml = btn.innerHTML;
+            btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
+
+            const payload = {
+                token: AUTH_TOKEN, monthYear: combinedMonthYear, bankName: document.getElementById("bankName").value, bankAccount: document.getElementById("bankAccount").value,
+                empNumber: document.getElementById("empNumber").value, grade: document.getElementById("grade").value, uan: document.getElementById("uan").value,
+                taxRegime: document.getElementById("taxRegime").value, totalEarnings: Number(document.getElementById("totalEarnings").value),
+                totalDeductions: Number(document.getElementById("totalDeductions").value), employeePF: Number(document.getElementById("employeePF").value),
+                taxDeduction: Number(document.getElementById("taxDeduction").value), gratuity: Number(document.getElementById("gratuity").value)
+            };
+
+            cachedSalaryData.push(payload); const db = await dbPromise; await db.transaction('salary', 'readwrite').objectStore('salary').put(payload);
+            
+            await setMeta("empNumber", payload.empNumber); await setMeta("bankName", payload.bankName); await setMeta("bankAccount", payload.bankAccount);
+            await setMeta("grade", payload.grade); await setMeta("uan", payload.uan); await setMeta("taxRegime", payload.taxRegime);
+
+            try { 
+                await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) }); 
+                hapticSuccess(); 
+            } catch (error) { 
+                hapticError(); await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload }); 
+            }
+
+            btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved!`; btn.style.backgroundColor = "#10b981";
+            renderInsights();
+            setTimeout(() => { btn.innerHTML = originalBtnHtml; btn.style.backgroundColor = ""; resetSalaryForm(); }, 1500);
+        });
+    </script>
 </body>
 </html>

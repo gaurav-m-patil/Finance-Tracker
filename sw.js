@@ -1,8 +1,11 @@
-const CACHE_NAME = 'fin-center-v2';
+const CACHE_NAME = 'fin-center-v3';
 const ASSETS = [
     './',
     './index.html',
-    './manifest.json'
+    './manifest.json',
+    './vendor/firebase-app-compat.js',
+    './vendor/firebase-firestore-compat.js',
+    './data/seed-data.json'
 ];
 
 // Install and immediately take over
@@ -11,6 +14,7 @@ self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
         .then(cache => cache.addAll(ASSETS))
+        .catch(err => console.warn('Cache prefetch notice:', err))
     );
 });
 
@@ -26,22 +30,29 @@ self.addEventListener('activate', event => {
     self.clients.claim();
 });
 
-// Network-First Strategy
+// Network-First Strategy with immediate bypass for Cloud APIs & Firestore
 self.addEventListener('fetch', event => {
-    // --- ADD THIS LINE TO PROTECT YOUR DATA SYNC ---
-    if (event.request.url.includes('script.google.com')) return; 
-    // -----------------------------------------------
+    const url = event.request.url;
+
+    // Direct network pass-through for Firestore, Google APIs, and CDN dependencies
+    if (url.includes('firestore.googleapis.com') ||
+        url.includes('firebaseinstallations.googleapis.com') ||
+        url.includes('identitytoolkit.googleapis.com') ||
+        url.includes('script.google.com')) {
+        return;
+    }
 
     event.respondWith(
         fetch(event.request)
         .then(response => {
-            // If network works, update the cache with the fresh file
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+            if (response && response.status === 200 && response.type === 'basic') {
+                const responseClone = response.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+            }
             return response;
         })
         .catch(() => {
-            // If offline, serve from cache
+            // Serve from cache if offline
             return caches.match(event.request);
         })
     );

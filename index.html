@@ -815,11 +815,17 @@ body {
                 </div>
 
                 <div class="premium-card mb-3">
-                    <div class="section-header d-flex justify-content-between align-items-center mb-2">
-                        <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">receipt_long</span> Tracked Salary Statements</div>
+                    <div class="section-header d-flex justify-content-between align-items-center mb-1" style="cursor: pointer; user-select: none;" data-bs-toggle="collapse" data-bs-target="#collapseSalaryHistory" aria-expanded="false" onclick="hapticTap()">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="material-icons" style="font-size: 16px;">receipt_long</span>
+                            <span>Tracked Salary Statements</span>
+                            <span class="material-icons text-muted" style="font-size: 16px;">expand_more</span>
+                        </div>
                         <span class="badge rounded-pill" id="salaryHistoryCount" style="background: var(--primary-subtle); color: var(--primary); font-size: 0.7rem; font-weight: 700;">0 Statements</span>
                     </div>
-                    <div id="salaryHistoryList" style="max-height: 280px; overflow-y: auto;"></div>
+                    <div class="collapse" id="collapseSalaryHistory">
+                        <div id="salaryHistoryList" class="mt-2" style="max-height: 280px; overflow-y: auto;"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1044,11 +1050,17 @@ body {
                 </div>
 
                 <div class="premium-card mb-3">
-                    <div class="section-header d-flex justify-content-between align-items-center mb-2">
-                        <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">history</span> Refuel History</div>
+                    <div class="section-header d-flex justify-content-between align-items-center mb-1" style="cursor: pointer; user-select: none;" data-bs-toggle="collapse" data-bs-target="#collapseFuelHistory" aria-expanded="false" onclick="hapticTap()">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="material-icons" style="font-size: 16px;">history</span>
+                            <span>Refuel History</span>
+                            <span class="material-icons text-muted" style="font-size: 16px;">expand_more</span>
+                        </div>
                         <span class="badge rounded-pill" id="fuelHistoryCount" style="background: var(--primary-subtle); color: var(--primary); font-size: 0.7rem; font-weight: 700;">0 Logs</span>
                     </div>
-                    <div id="fuelHistoryList" class="mt-2"></div>
+                    <div class="collapse" id="collapseFuelHistory">
+                        <div id="fuelHistoryList" class="mt-2"></div>
+                    </div>
                 </div>
             </div>
 

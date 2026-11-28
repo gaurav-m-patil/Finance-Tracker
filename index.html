@@ -19,76 +19,64 @@
     
     <style>
 /**
- * Financial Command Center - Modern Design System & Visual Hierarchy
- * Glassmorphism, Micro-Interactions, Mobile Thumb-Friendly Ergonomics, Dynamic Dark/Light Theme
+ * FINTECH DESIGN SYSTEM (Cred, Revolut, Linear, Apple Wallet Inspired)
  */
-
 :root {
-  /* Brand Primary */
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-rgb: 79, 70, 229;
-  --primary-glow: rgba(79, 70, 229, 0.2);
+  --primary-glow: rgba(79, 70, 229, 0.22);
   --primary-subtle: rgba(79, 70, 229, 0.08);
 
-  /* Functional Accents */
   --success: #10b981;
-  --success-glow: rgba(16, 185, 129, 0.2);
-  --success-bg: rgba(16, 185, 129, 0.1);
+  --success-glow: rgba(16, 185, 129, 0.20);
+  --danger: #f43f5e;
+  --danger-glow: rgba(244, 63, 94, 0.20);
   --warning: #f59e0b;
-  --warning-glow: rgba(245, 158, 11, 0.2);
-  --danger: #ef4444;
-  --danger-glow: rgba(239, 68, 68, 0.2);
-  --info: #06b6d4;
+  --warning-glow: rgba(245, 158, 11, 0.20);
+  --info: #0ea5e9;
 
-  /* Neutrals (Light Theme Default) */
   --app-bg: #f8fafc;
   --card-bg: #ffffff;
   --card-secondary: #f1f5f9;
-  --input-bg: #f8fafc;
+  --input-bg: #ffffff;
   --input-border: #e2e8f0;
-  --input-focus-border: #6366f1;
-  --text-main: #0f172a;
+  --input-focus-border: #4f46e5;
+  --text-main: #090d16;
   --text-muted: #64748b;
-  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-subtle: #e2e8f0;
 
-  /* Glassmorphism & Elevation */
-  --nav-bg: rgba(255, 255, 255, 0.88);
+  --nav-bg: rgba(255, 255, 255, 0.90);
   --segmented-bg: #e2e8f0;
-  --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-  --card-shadow-hover: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 10px 10px -5px rgba(15, 23, 42, 0.04);
-  --glow-shadow: 0 0 20px rgba(79, 70, 229, 0.18);
+  --card-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --card-shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.08);
 }
 
 [data-bs-theme="dark"] {
   --primary: #818cf8;
   --primary-hover: #6366f1;
   --primary-rgb: 129, 140, 248;
-  --primary-glow: rgba(129, 140, 248, 0.25);
+  --primary-glow: rgba(129, 140, 248, 0.28);
   --primary-subtle: rgba(129, 140, 248, 0.12);
 
-  --app-bg: #090d16;
-  --card-bg: #111827;
-  --card-secondary: #1a2234;
-  --input-bg: #0d131f;
-  --input-border: #1f293d;
+  --app-bg: #07090e;
+  --card-bg: #0f141f;
+  --card-secondary: #161e2e;
+  --input-bg: #0d121c;
+  --input-border: rgba(255, 255, 255, 0.08);
   --input-focus-border: #818cf8;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.07);
 
-  --nav-bg: rgba(17, 24, 39, 0.85);
-  --segmented-bg: #1e293b;
-  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  --card-shadow-hover: 0 20px 35px rgba(0, 0, 0, 0.6);
-  --glow-shadow: 0 0 25px rgba(129, 140, 248, 0.2);
+  --nav-bg: rgba(15, 20, 31, 0.90);
+  --segmented-bg: #161e2e;
+  --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.50);
+  --card-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.65);
 }
 
-/* Global Reset & Typography */
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
+/* Global Reset & Numeric Discipline */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -101,7 +89,17 @@ body {
   overscroll-behavior-y: contain;
 }
 
-/* App Header Modernization */
+/* Numeric Alignment everywhere (No Jitter) */
+.tabular-nums, .exp-amt, #displayInHand, #displayTotalPF, #displayTotalTax, 
+#displayGratuity, #trackedDailyTotal, #pendingDailyTotal, #trackedOblTotal, 
+#pendingOblTotal, #insTotalOutflow, #insTotalFuel, #insCatFixed, #insCatVar, 
+#insLent, #insBorrowed, #fuelLiveLiters, #fuelLiveMileage, #fuelLastOdo {
+  font-feature-settings: "tnum" 1, "cv05" 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+
+/* App Header & Brand */
 .topbar-wrapper {
   max-width: 620px;
   margin: 0 auto 12px auto;
@@ -116,16 +114,14 @@ body {
   font-weight: 800;
   letter-spacing: -0.6px;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  color: var(--text-main);
 }
 
 .brand-badge {
   font-size: 0.65rem;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 6px;
   background: var(--primary-subtle);
   color: var(--primary);
   border: 1px solid var(--primary-glow);
@@ -134,8 +130,8 @@ body {
 }
 
 .action-icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
@@ -146,6 +142,7 @@ body {
   box-shadow: 0 2px 6px rgba(0,0,0,0.03);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
+  position: relative;
 }
 
 .action-icon-btn:hover {
@@ -155,29 +152,67 @@ body {
 }
 
 .action-icon-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
-/* Segmented Control Pill Bar */
+/* Touch-Target Hit-Box Extensions (Minimum 44x44px) */
+.exp-checkbox, .btn-settle, .drag-handle, .month-nav-btn {
+  position: relative;
+}
+.exp-checkbox::after, .btn-settle::after, .drag-handle::after, .month-nav-btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+}
+
+/* Cards & Shell */
+.global-header, .tab-content { max-width: 620px; margin: auto; padding: 0 14px; }
+
+.premium-card {
+  background-color: var(--card-bg);
+  border-radius: 20px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border-subtle);
+  padding: 16px 18px;
+  transition: all 0.25s ease;
+}
+
+.section-header {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Segmented Pill Navigation */
 .segmented-control {
   display: flex;
   background-color: var(--segmented-bg);
   border-radius: 14px;
   padding: 4px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   overflow-x: auto;
   white-space: nowrap;
   scrollbar-width: none;
   border: 1px solid var(--border-subtle);
 }
-
 .segmented-control::-webkit-scrollbar { display: none; }
 .segmented-control input[type="radio"] { display: none; }
-
 .segmented-control label {
   flex: 1;
   text-align: center;
-  padding: 9px 14px;
+  padding: 9px 12px;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -187,23 +222,10 @@ body {
   margin: 0;
   user-select: none;
 }
-
 .segmented-control input[type="radio"]:checked + label {
   background-color: var(--card-bg);
   color: var(--text-main);
   box-shadow: 0 3px 10px rgba(0,0,0,0.08);
-}
-
-/* Glassmorphism Premium Cards */
-.premium-card {
-  background-color: var(--card-bg);
-  border-radius: 20px;
-  box-shadow: var(--card-shadow);
-  border: 1px solid var(--border-subtle);
-  padding: 16px 20px;
-  transition: box-shadow 0.25s ease, transform 0.25s ease;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 /* Month Navigation Pill */
@@ -211,7 +233,7 @@ body {
   background: var(--card-bg);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  padding: 8px 14px;
+  padding: 7px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -227,8 +249,8 @@ body {
 }
 
 .month-nav-btn {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   border: none;
   background: var(--card-secondary);
@@ -239,16 +261,14 @@ body {
   cursor: pointer;
   transition: all 0.15s ease;
 }
-
 .month-nav-btn:active {
   transform: scale(0.9);
   background: var(--primary-subtle);
   color: var(--primary);
 }
 
-/* Polished Floating Form Inputs */
-.form-floating > .form-control, 
-.form-floating > .form-select {
+/* Modern Form Controls */
+.form-floating > .form-control, .form-floating > .form-select {
   background-color: var(--input-bg);
   border: 1.5px solid var(--input-border);
   border-radius: 14px;
@@ -261,22 +281,24 @@ body {
   font-size: 0.95rem;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
 .form-floating > label {
   padding: 0.85rem 0.85rem;
   color: var(--text-muted);
   font-weight: 500;
   font-size: 0.85rem;
 }
-
-.form-floating > .form-control:focus,
-.form-floating > .form-select:focus {
+.form-floating > .form-control:focus, .form-floating > .form-select:focus {
   background-color: var(--card-bg);
   border-color: var(--input-focus-border);
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
+.is-fetched {
+  color: var(--text-muted) !important;
+  background-color: var(--card-secondary) !important;
+  border-color: transparent !important;
+}
 
-/* Polished Date Input Wrapper */
+/* Date Input Wrapper */
 .date-input-wrapper {
   background-color: var(--input-bg);
   border: 1.5px solid var(--input-border);
@@ -287,13 +309,11 @@ body {
   position: relative;
   transition: all 0.2s ease;
 }
-
 .date-input-wrapper:focus-within {
   background-color: var(--card-bg);
   border-color: var(--input-focus-border);
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
-
 .date-input-wrapper input {
   background: transparent;
   border: none;
@@ -306,7 +326,6 @@ body {
   height: 100%;
   padding-top: 14px;
 }
-
 .date-floating-label {
   position: absolute;
   top: 5px;
@@ -318,7 +337,7 @@ body {
   letter-spacing: 0.5px;
 }
 
-/* Buttons */
+/* Primary Button CTAs */
 .btn-submit {
   background: linear-gradient(135deg, var(--primary) 0%, #3730a3 100%);
   color: #ffffff;
@@ -328,20 +347,31 @@ body {
   font-weight: 600;
   font-size: 0.98rem;
   margin-top: 8px;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
-
 .btn-submit:active {
   transform: scale(0.98);
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.2);
 }
+.btn-reset {
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+.btn-reset:active { background: var(--input-border); }
 
-/* Insight Cards Redesign */
+/* Financial Wealth Cards (Insights) */
 .insight-card {
   border-radius: 22px;
   padding: 22px;
@@ -352,48 +382,42 @@ body {
   box-shadow: var(--card-shadow);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-
 .insight-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--card-shadow-hover);
 }
-
-.insight-card-blue {
-  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+.insight-card-blue { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
+.insight-card-emerald { background: linear-gradient(135deg, #064e3b 0%, #10b981 100%); }
+.insight-card-purple { background: linear-gradient(135deg, #4c1d95 0%, #8b5cf6 100%); padding: 18px; }
+.insight-card-amber { background: linear-gradient(135deg, #78350f 0%, #f59e0b 100%); padding: 18px; }
+.insight-card-red { background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%); padding: 18px; }
+.insight-card .bg-icon {
+  position: absolute;
+  right: -5px;
+  bottom: -15px;
+  font-size: 105px;
+  opacity: 0.12;
+  transform: rotate(-15deg);
 }
 
-.insight-card-emerald {
-  background: linear-gradient(135deg, #064e3b 0%, #10b981 100%);
-}
-
-.insight-card-purple {
-  background: linear-gradient(135deg, #4c1d95 0%, #8b5cf6 100%);
-  padding: 18px;
-}
-
-.insight-card-amber {
-  background: linear-gradient(135deg, #78350f 0%, #f59e0b 100%);
-  padding: 18px;
-}
-
-.insight-card-red {
-  background: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%);
-}
-
-/* Interactive List Rows (Daily Spend & Obligations) */
+/* Interactive Rows (Expenses & Obligations) */
 .exp-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
+  padding: 6px 8px;
   margin-bottom: 5px;
   border-radius: 12px;
   background: transparent;
-  transition: background-color 0.15s ease, opacity 0.2s ease;
+  transition: background-color 0.15s ease, opacity 0.2s ease, border-color 0.2s ease;
+  border-left: 3px solid transparent;
 }
+.exp-row:hover { background-color: var(--card-secondary); }
 
-.exp-row:hover {
-  background-color: var(--card-secondary);
+/* Carried-Over Accentuation */
+.exp-row[data-carried-over="true"] {
+  border-left: 3.5px solid var(--warning);
+  background-color: var(--primary-subtle);
 }
 
 .exp-checkbox {
@@ -410,7 +434,6 @@ body {
   background-color: transparent;
   transition: all 0.2s ease;
 }
-
 .exp-row.is-done .exp-checkbox {
   background-color: var(--success);
   border-color: var(--success);
@@ -433,9 +456,7 @@ body {
   font-weight: 800;
   transition: all 0.2s ease;
 }
-
 .btn-settle:active { transform: scale(0.9); }
-
 .exp-row.is-done .btn-settle {
   background-color: var(--success);
   border-color: var(--success);
@@ -455,21 +476,25 @@ body {
   min-width: 0;
   transition: all 0.2s ease;
 }
-
 .exp-input:focus {
   border-bottom-color: var(--primary);
   outline: none;
 }
-
-.exp-input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.5;
-}
-
+.exp-input::placeholder { color: var(--text-muted); opacity: 0.5; }
 .exp-row.is-done .exp-input {
   text-decoration: line-through;
   color: var(--text-muted);
   opacity: 0.55;
+}
+
+.carry-over-badge {
+  font-size: 0.62rem;
+  background: var(--primary-subtle);
+  color: var(--warning);
+  border: 1px solid var(--warning-glow);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 700;
 }
 
 .drag-handle {
@@ -485,10 +510,8 @@ body {
   opacity: 0.4;
   transition: opacity 0.15s ease;
 }
-
 .drag-handle:hover { opacity: 0.9; }
 .drag-handle:active { cursor: grabbing; }
-
 .sortable-ghost {
   opacity: 0.35;
   background-color: var(--primary-subtle);
@@ -496,7 +519,7 @@ body {
   border-radius: 12px;
 }
 
-/* Bottom Glassmorphism Navigation */
+/* Bottom Navigation Dock */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -512,7 +535,6 @@ body {
   z-index: 1000;
   height: 68px;
 }
-
 .nav-link {
   color: var(--text-muted);
   padding: 8px 0;
@@ -527,18 +549,13 @@ body {
   background: transparent;
   transition: all 0.2s ease;
 }
-
 .nav-link.active {
   color: var(--primary) !important;
   transform: translateY(-1px);
 }
+.nav-link .material-icons { font-size: 22px; margin-bottom: 2px; }
 
-.nav-link .material-icons {
-  font-size: 22px;
-  margin-bottom: 2px;
-}
-
-/* Fuel Callout Metric Cards */
+/* Fuel KPI Callouts */
 .fuel-callout {
   background: var(--card-secondary);
   border-radius: 14px;
@@ -547,13 +564,9 @@ body {
   border: 1px solid var(--border-subtle);
   transition: all 0.2s ease;
 }
+.fuel-callout strong { font-size: 1.15rem; letter-spacing: -0.3px; }
 
-.fuel-callout strong {
-  font-size: 1.15rem;
-  letter-spacing: -0.3px;
-}
-
-/* Floating Toast Notification */
+/* Floating Toast System */
 .toast-container {
   position: fixed;
   top: 16px;
@@ -565,7 +578,6 @@ body {
   gap: 8px;
   pointer-events: none;
 }
-
 .app-toast {
   background: var(--card-bg);
   color: var(--text-main);
@@ -580,15 +592,15 @@ body {
   gap: 8px;
   animation: toastSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
 @keyframes toastSlideDown {
   from { opacity: 0; transform: translateY(-12px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
+@keyframes spin { 100% { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+    <div id="toastContainer" class="toast-container"></div>
     <div id='toastContainer' class='toast-container'></div>
 
     <div class="global-header d-flex justify-content-between align-items-center mb-2 mt-2">
@@ -967,7 +979,8 @@ body {
     </ul>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
+    
+<script>
         const API_URL = "https://script.google.com/macros/s/AKfycbxw50bYSCs1TSMYGm5HaOsc-y0jf2mAtE8l56_2NhYgI4HxQmtRQhP-9O4cKLC3vYxgsw/exec"; 
         const AUTH_TOKEN = "FC_SECURE_AUTH_2026"; 
         
@@ -1230,7 +1243,7 @@ body {
 
         window.onload = async () => {
             initTheme(); 
-            document.getElementById('fuelDate').value = ""; 
+            const now = new Date(); const dayNum = String(now.getDate()).padStart(2, '0'); const curMonShort = Object.keys(monthMap).find(key => monthMap[key] === (now.getMonth() + 1) && key.length === 3) || 'NOV'; document.getElementById('fuelDate').value = ${dayNum}-; 
             
             const db = await dbPromise; 
             cachedSalaryData = await db.transaction('salary').objectStore('salary').getAll();
@@ -1261,7 +1274,7 @@ body {
         function resetFuelForm() {
             hapticTap();
             document.getElementById("fuelForm").reset();
-            document.getElementById('fuelDate').value = "";
+            const now = new Date(); const dayNum = String(now.getDate()).padStart(2, '0'); const curMonShort = Object.keys(monthMap).find(key => monthMap[key] === (now.getMonth() + 1) && key.length === 3) || 'NOV'; document.getElementById('fuelDate').value = ${dayNum}-;
             document.getElementById('fuelLiveLiters').innerText = "0.0 L";
             document.getElementById('fuelLiveMileage').innerText = "-- km/l";
         }
@@ -1401,13 +1414,13 @@ body {
             const originalHtml = btn.innerHTML;
             
             const fuelDateInput = document.getElementById('fuelDate').value.trim();
-            if(fuelDateInput.length < 5) { alert("Please enter a valid Refuel Date (e.g. 05-OCT)"); return; }
+            if(fuelDateInput.length < 5) { showToast("Enter a valid Refuel Date (e.g. 05-OCT)", "warning", "warning"); return; }
             const payloadDate = fuelDateInput + "-" + currentExpYear;
             const payloadOdo = parseFloat(document.getElementById('fuelOdo').value);
 
             if (cachedFuelData.some(f => f.odo === payloadOdo)) { 
                 hapticError(); 
-                alert(`Duplicate Blocked: Fuel entry for ${payloadOdo} km already exists!`); 
+                showToast(`Duplicate: Odo ${payloadOdo} km already logged`, "warning", "warning"); 
                 return; 
             }
 
@@ -1429,7 +1442,7 @@ body {
 
             try {
                 await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; btn.style.backgroundColor = "#10b981";
+                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; showToast("Fuel Refuel Logged", "local_gas_station"); btn.style.backgroundColor = "#10b981";
                 setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; resetFuelForm(); prepareFuelUI(); calcFuelLive(); }, 1500);
             } catch(err) {
                 hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
@@ -1518,7 +1531,7 @@ body {
             const desc = activeSettleRow.querySelector('.exp-desc').value.trim();
             
             if (isNaN(paidAmt) || paidAmt <= 0) {
-                alert("Please enter a valid amount.");
+                showToast("Please enter a valid payment amount", "warning", "warning");
                 return;
             }
 
@@ -1833,7 +1846,7 @@ body {
             try {
                 const response = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
                 if (!response.ok) throw new Error("Network error");
-                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; btn.style.backgroundColor = "#10b981";
+                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; showToast("Cloud Synchronized", "cloud_done"); btn.style.backgroundColor = "#10b981";
             } catch (error) {
                 hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
                 await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
@@ -1866,7 +1879,7 @@ body {
                     const response = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
                     if (!response.ok) throw new Error("Network error");
                 }
-                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; btn.style.backgroundColor = "#10b981";
+                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; showToast("Cloud Synchronized", "cloud_done"); btn.style.backgroundColor = "#10b981";
             } catch (error) {
                 hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
                 for (const payload of payloadsToSync) {
@@ -2034,7 +2047,7 @@ body {
             e.preventDefault();
             const combinedMonthYear = document.getElementById("monthPart").value.toUpperCase() + "-" + document.getElementById("yearPart").value;
             if (cachedSalaryData.some(row => row.monthYear && getSortValue(row.monthYear) === getSortValue(combinedMonthYear))) {
-                hapticError(); alert(`Record for ${combinedMonthYear} already exists!`); return;
+                hapticError(); showToast(`Record for ${combinedMonthYear} already exists!`, "warning", "warning"); return;
             }
 
             const btn = document.getElementById("submitBtn"); const originalBtnHtml = btn.innerHTML;
@@ -2060,7 +2073,7 @@ body {
                 hapticError(); await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload }); 
             }
 
-            btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved!`; btn.style.backgroundColor = "#10b981";
+            btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved!`; showToast("Salary Record Saved", "account_balance"); btn.style.backgroundColor = "#10b981";
             renderInsights();
             setTimeout(() => { btn.innerHTML = originalBtnHtml; btn.style.backgroundColor = ""; resetSalaryForm(); }, 1500);
         });

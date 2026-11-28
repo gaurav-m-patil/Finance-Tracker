@@ -580,6 +580,125 @@ body {
 }
 .salary-history-row:last-child { border-bottom: none; }
 
+
+/* Net Debt Summary Card */
+.net-debt-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.net-debt-card .indicator-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Daily Spend Burn Rate Gauge */
+.burn-rate-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 12px;
+}
+.burn-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--card-secondary);
+  overflow: hidden;
+  margin: 8px 0;
+}
+.burn-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* Category Quick-Pills */
+.quick-pills-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 8px 2px;
+  margin-bottom: 4px;
+}
+.quick-pills-bar::-webkit-scrollbar { display: none; }
+.quick-pill {
+  border: 1px solid var(--border-subtle);
+  background: var(--card-secondary);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.quick-pill:hover, .quick-pill:active {
+  background: var(--primary-subtle);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* Refined Row Layout: prevents horizontal cut off */
+.exp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: transparent;
+  transition: background-color 0.15s ease, opacity 0.2s ease, border-color 0.2s ease;
+  border-left: 3.5px solid transparent;
+}
+.exp-row[data-carried-over="true"] {
+  border-left: 3.5px solid var(--warning);
+  background-color: var(--primary-subtle);
+}
+.exp-row[data-arrears="true"] {
+  border-left: 3.5px solid var(--danger);
+  background-color: rgba(244, 63, 94, 0.08);
+}
+.exp-input.exp-desc {
+  flex: 1.8;
+  min-width: 0;
+  font-weight: 500;
+}
+.exp-input.exp-amt {
+  width: 82px;
+  text-align: right;
+  padding-right: 4px;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+.exp-input.exp-date {
+  width: 68px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.arrears-badge {
+  font-size: 0.62rem;
+  background: rgba(244, 63, 94, 0.12);
+  color: var(--danger);
+  border: 1px solid var(--danger-glow);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
 </style>
 </head>
 <body>
@@ -726,6 +845,33 @@ body {
 
             <!-- Sub-Tab 1: Daily Spend -->
             <div id="expense-daily-pane">
+                <!-- Daily Burn Rate Gauge -->
+                <div class="burn-rate-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="material-icons" style="font-size: 16px; color: var(--primary);">speed</span>
+                            <small class="text-muted" style="font-weight: 700; text-transform: uppercase; font-size: 0.7rem;">Daily Burn Rate</small>
+                        </div>
+                        <span id="burnRatePill" class="badge rounded-pill" style="background: var(--primary-subtle); color: var(--primary); font-size: 0.72rem; font-weight: 700;">₹0 / day</span>
+                    </div>
+                    <div class="burn-progress">
+                        <div id="burnProgressBar" class="burn-progress-bar" style="width: 0%; background: var(--primary);"></div>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.68rem; font-weight: 500;">
+                        <span id="daysPaceLabel">Day 1 of 30</span>
+                        <span>Projected: <strong id="projectedSpendLabel" style="color: var(--text-main);">₹0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Speed Tag Pills -->
+                <div class="quick-pills-bar">
+                    <button type="button" class="quick-pill" onclick="insertQuickSpend('Home Cash', 'Home')">+ Home Cash</button>
+                    <button type="button" class="quick-pill" onclick="insertQuickSpend('Groceries', 'Home')">+ Groceries</button>
+                    <button type="button" class="quick-pill" onclick="insertQuickSpend('Milk & Veg', 'Home')">+ Milk & Veg</button>
+                    <button type="button" class="quick-pill" onclick="insertQuickSpend('Electricity Bill', 'Home')">+ Electricity</button>
+                    <button type="button" class="quick-pill" onclick="insertQuickSpend('Dining / Outing', 'Misc')">+ Dining</button>
+                    <button type="button" class="quick-pill" onclick="insertQuickSpend('Shopping', 'Misc')">+ Shopping</button>
+                </div>
                 <!-- Category: Home -->
                 <div class="premium-card mb-2 p-3" style="padding-bottom: 4px !important;">
                     <div class="section-header text-primary mb-1 d-flex justify-content-between align-items-center w-100">
@@ -775,6 +921,25 @@ body {
 
             <!-- Sub-Tab 2: Obligations -->
             <div id="expense-obl-pane" style="display: none;">
+                <!-- Net Debt Position Card -->
+                <div class="net-debt-card">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="material-icons" style="font-size: 16px; color: var(--primary);">account_balance</span>
+                            <small class="text-muted" style="font-weight: 700; text-transform: uppercase; font-size: 0.7rem;">Net Debt Position</small>
+                        </div>
+                        <span id="netDebtBadge" class="indicator-badge" style="background: var(--primary-subtle); color: var(--primary);">CALCULATING</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-baseline">
+                        <h3 id="netDebtValue" class="mb-0" style="font-weight: 800; font-size: 1.5rem; letter-spacing: -0.5px;">₹ 0</h3>
+                        <small class="text-muted" style="font-size: 0.72rem;">Receivables vs. Total Payables</small>
+                    </div>
+                    <hr class="my-2 border-secondary opacity-25">
+                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.72rem;">
+                        <span>Owed to You: <strong id="netDebtLent" style="color: var(--success);">₹0</strong></span>
+                        <span>You Owe (EMI+Debt): <strong id="netDebtOwed" style="color: var(--danger);">₹0</strong></span>
+                    </div>
+                </div>
                 <!-- Category: EMI -->
                 <div class="premium-card mb-2 p-3" style="padding-bottom: 4px !important;">
                     <div class="section-header text-danger mb-1 d-flex justify-content-between align-items-center w-100">
@@ -1839,7 +2004,7 @@ body {
                 const pendingCurrent = catCurrent.filter(item => !item.isDone);
                 const completedCurrent = catCurrent.filter(item => item.isDone);
 
-                catCarried.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, item.origin, true)));
+                catCarried.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, item.origin, true, !!item.isArrears)));
                 pendingCurrent.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, currentOrigin, false)));
                 
                 const last = pendingCurrent[pendingCurrent.length - 1];
@@ -1855,6 +2020,37 @@ body {
                 document.getElementById(`done-${cat}`).innerText = Math.round(compTotal).toLocaleString("en-IN");
             });
             calcObligationTotal();
+        }
+
+        
+        function insertQuickSpend(desc, category) {
+            hapticTap();
+            const container = document.getElementById(`expense-list-${category}`);
+            if (!container) return;
+            
+            // Find existing empty row or create new
+            const rows = container.querySelectorAll('.exp-row');
+            let targetRow = null;
+            for (let r of rows) {
+                const d = r.querySelector('.exp-desc').value.trim();
+                const a = r.querySelector('.exp-amt').value.trim();
+                if (!d && !a) { targetRow = r; break; }
+            }
+
+            const now = new Date();
+            const dateStr = `${String(now.getDate()).padStart(2, '0')}-${monthNames[now.getMonth()].slice(0,3).toUpperCase()}`;
+
+            if (targetRow) {
+                targetRow.querySelector('.exp-desc').value = desc;
+                targetRow.querySelector('.exp-date').value = dateStr;
+                targetRow.querySelector('.exp-amt').focus();
+            } else {
+                const newRow = createRowHtml(desc, "", dateStr, false, category, false, getExpStorageKey(), false);
+                container.appendChild(newRow);
+                newRow.querySelector('.exp-amt').focus();
+            }
+            debouncedAutoSaveExpenses();
+            showToast(`Added ${desc}`, 'add_circle');
         }
 
         function handleAutoRow(elem, isObligation) {
@@ -1912,6 +2108,29 @@ body {
             document.getElementById('pendingDailyTotal').innerText = Math.round(pendingTotal).toLocaleString("en-IN");
             document.getElementById('headerSum-Home').innerText = Math.round(pendingCat["Home"]).toLocaleString("en-IN");
             document.getElementById('headerSum-Misc').innerText = Math.round(pendingCat["Misc"]).toLocaleString("en-IN");
+
+            // Update Daily Burn Rate Gauge
+            const now = new Date();
+            const daysInMonth = new Date(currentExpYear, currentExpMonth, 0).getDate();
+            const isCurrentMonth = (now.getFullYear() === currentExpYear && (now.getMonth() + 1) === currentExpMonth);
+            const daysElapsed = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
+
+            const dailyBurn = grandTotal > 0 ? (grandTotal / daysElapsed) : 0;
+            const projectedMonthSpend = dailyBurn * daysInMonth;
+
+            const burnPill = document.getElementById('burnRatePill');
+            const burnBar = document.getElementById('burnProgressBar');
+            const daysLabel = document.getElementById('daysPaceLabel');
+            const projLabel = document.getElementById('projectedSpendLabel');
+
+            if (burnPill) burnPill.innerText = "₹" + Math.round(dailyBurn).toLocaleString("en-IN") + " / day";
+            if (daysLabel) daysLabel.innerText = "Day " + daysElapsed + " of " + daysInMonth;
+            if (projLabel) projLabel.innerText = "₹" + Math.round(projectedMonthSpend).toLocaleString("en-IN");
+            if (burnBar) {
+                const pct = Math.min(100, Math.round((daysElapsed / daysInMonth) * 100));
+                burnBar.style.width = pct + "%";
+            }
+
         }
 
         function calcObligationTotal() {
@@ -1934,6 +2153,40 @@ body {
             document.getElementById('headerSum-EMI').innerText = Math.round(pendingCat["EMI"]).toLocaleString("en-IN");
             document.getElementById('headerSum-Borrowed').innerText = Math.round(pendingCat["Borrowed"]).toLocaleString("en-IN");
             document.getElementById('headerSum-Lent').innerText = Math.round(pendingCat["Lent"]).toLocaleString("en-IN");
+
+            // Update Net Debt Position Card
+            const lentPending = pendingCat["Lent"] || 0;
+            const payablesPending = (pendingCat["EMI"] || 0) + (pendingCat["Borrowed"] || 0);
+            const netPosition = lentPending - payablesPending;
+            
+            const netDebtValEl = document.getElementById('netDebtValue');
+            const netDebtBadgeEl = document.getElementById('netDebtBadge');
+            const netDebtLentEl = document.getElementById('netDebtLent');
+            const netDebtOwedEl = document.getElementById('netDebtOwed');
+
+            if (netDebtValEl) {
+                const absNet = Math.round(Math.abs(netPosition)).toLocaleString("en-IN");
+                if (netPosition >= 0) {
+                    netDebtValEl.innerText = "+ ₹ " + absNet;
+                    netDebtValEl.style.color = "var(--success)";
+                    if (netDebtBadgeEl) {
+                        netDebtBadgeEl.innerText = "NET RECEIVABLE";
+                        netDebtBadgeEl.style.background = "var(--success-glow)";
+                        netDebtBadgeEl.style.color = "var(--success)";
+                    }
+                } else {
+                    netDebtValEl.innerText = "- ₹ " + absNet;
+                    netDebtValEl.style.color = "var(--danger)";
+                    if (netDebtBadgeEl) {
+                        netDebtBadgeEl.innerText = "NET PAYABLE";
+                        netDebtBadgeEl.style.background = "var(--danger-glow)";
+                        netDebtBadgeEl.style.color = "var(--danger)";
+                    }
+                }
+            }
+            if (netDebtLentEl) netDebtLentEl.innerText = "₹" + Math.round(lentPending).toLocaleString("en-IN");
+            if (netDebtOwedEl) netDebtOwedEl.innerText = "₹" + Math.round(payablesPending).toLocaleString("en-IN");
+
         }
 
         async function autoSaveExpenses() {

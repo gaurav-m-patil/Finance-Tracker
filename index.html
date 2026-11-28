@@ -557,6 +557,29 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes spin { 100% { transform: rotate(360deg); } }
+
+.fuel-history-card {
+  background: var(--card-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  transition: all 0.2s ease;
+}
+.fuel-history-card:hover {
+  border-color: var(--primary);
+  background: var(--card-bg);
+}
+.salary-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+}
+.salary-history-row:last-child { border-bottom: none; }
+
 </style>
 </head>
 <body>
@@ -670,6 +693,14 @@ body {
                             <h3 id="displayGratuity" style="font-weight: 800; margin-bottom: 2px;">₹ 0</h3>
                         </div>
                     </div>
+                </div>
+
+                <div class="premium-card mb-3">
+                    <div class="section-header d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">receipt_long</span> Tracked Salary Statements</div>
+                        <span class="badge rounded-pill" id="salaryHistoryCount" style="background: var(--primary-subtle); color: var(--primary); font-size: 0.7rem; font-weight: 700;">0 Statements</span>
+                    </div>
+                    <div id="salaryHistoryList" style="max-height: 280px; overflow-y: auto;"></div>
                 </div>
             </div>
         </div>
@@ -845,6 +876,14 @@ body {
                         </div>
                         <button type="submit" class="btn btn-submit w-100 d-flex align-items-center justify-content-center" id="saveFuelBtn"><span class="material-icons me-2">cloud_sync</span> Log Fuel</button>
                     </form>
+                </div>
+
+                <div class="premium-card mb-3">
+                    <div class="section-header d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-1"><span class="material-icons" style="font-size: 16px;">history</span> Refuel History</div>
+                        <span class="badge rounded-pill" id="fuelHistoryCount" style="background: var(--primary-subtle); color: var(--primary); font-size: 0.7rem; font-weight: 700;">0 Logs</span>
+                    </div>
+                    <div id="fuelHistoryList" class="mt-2"></div>
                 </div>
             </div>
 
@@ -1082,6 +1121,7 @@ body {
             document.getElementById("displayPension").innerText = "₹" + Math.round(totalPensionEPS).toLocaleString("en-IN");
             document.getElementById("displayTotalTax").innerText = "₹ " + Math.round(totalTaxAllTime).toLocaleString("en-IN");
             document.getElementById("displayGratuity").innerText = "₹ " + Math.round(Number(sortedData[sortedData.length - 1].gratuity) || 0).toLocaleString("en-IN");
+            renderSalaryHistory();
         }
 
         async function renderExpenseInsights() {
@@ -1205,12 +1245,16 @@ body {
             initTheme(); 
             document.getElementById('fuelDate').value = ""; 
             
+            await bootstrapSeedDataIfEmpty();
             const db = await dbPromise; 
             cachedSalaryData = await db.transaction('salary').objectStore('salary').getAll();
             const rawFuel = await db.transaction('fuel').objectStore('fuel').getAll();
             cachedFuelData = rawFuel.map(f => f.items).flat(); 
             
-            renderInsights(); 
+            renderInsights();
+            renderSalaryHistory();
+            renderFuelHistory();
+            prepareFuelUI();
             await loadExpenses();
             await loadObligations();
             initSortable();
@@ -1324,7 +1368,164 @@ body {
             } catch(e) {}
         }
 
+        
+        function renderFuelHistory() {
+            const listEl = document.getElementById('fuelHistoryList');
+            const countEl = document.getElementById('fuelHistoryCount');
+            if (!listEl) return;
+            
+            if (!cachedFuelData || cachedFuelData.length === 0) {
+                listEl.innerHTML = '<div class="text-center py-3 text-muted" style="font-size: 0.8rem;">No refuels logged yet.</div>';
+                if (countEl) countEl.innerText = "0 Logs";
+                return;
+            }
+
+            const sorted = [...cachedFuelData].sort((a,b) => b.odo - a.odo);
+            if (countEl) countEl.innerText = sorted.length + " Logs";
+
+            let resHtml = '';
+            for (let i = 0; i < sorted.length; i++) {
+                const curr = sorted[i];
+                let mileageStr = "--";
+                
+                if (i < sorted.length - 1) {
+                    const prev = sorted[i + 1];
+                    const dist = (curr.odo - (curr.fTrip || 0)) - (prev.odo - (prev.fTrip || 0));
+                    const prevLiters = (prev.amount > 0 && prev.rate > 0) ? (prev.amount / prev.rate) : 0;
+                    if (dist > 0 && prevLiters > 0) {
+                        mileageStr = (dist / prevLiters).toFixed(1) + " km/l";
+                    }
+                }
+
+                const lit = (curr.amount > 0 && curr.rate > 0) ? (curr.amount / curr.rate).toFixed(2) : "0.00";
+                const displayDate = curr.date || (curr.monthYear ? curr.monthYear : "Logged");
+
+                resHtml += '<div class="fuel-history-card">' +
+                    '<div class="d-flex justify-content-between align-items-center mb-1">' +
+                        '<div class="d-flex align-items-center gap-1">' +
+                            '<span class="material-icons" style="font-size: 15px; color: var(--primary);">local_gas_station</span>' +
+                            '<strong style="font-size: 0.95rem; letter-spacing: -0.2px;">' + curr.odo.toLocaleString('en-IN') + ' km</strong>' +
+                            (curr.fTrip ? ('<small class="text-muted" style="font-size: 0.72rem;">(F: ' + curr.fTrip + 'km)</small>') : '') +
+                        '</div>' +
+                        '<span class="badge" style="background: var(--primary-glow); color: var(--primary); font-size: 0.75rem; font-weight: 700;">' + mileageStr + '</span>' +
+                    '</div>' +
+                    '<div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">' +
+                        '<span>₹' + Math.round(curr.amount || 0).toLocaleString('en-IN') + ' @ ₹' + curr.rate + '/L (' + lit + ' L)</span>' +
+                        '<span>' + displayDate + '</span>' +
+                    '</div>' +
+                '</div>';
+            }
+            listEl.innerHTML = resHtml;
+        }
+
+        function renderSalaryHistory() {
+            const listEl = document.getElementById('salaryHistoryList');
+            const countEl = document.getElementById('salaryHistoryCount');
+            if (!listEl) return;
+
+            if (!cachedSalaryData || cachedSalaryData.length === 0) {
+                listEl.innerHTML = '<div class="text-center py-3 text-muted" style="font-size: 0.8rem;">No statements recorded yet.</div>';
+                if (countEl) countEl.innerText = "0 Statements";
+                return;
+            }
+
+            const sorted = [...cachedSalaryData].sort((a,b) => getSortValue(b.monthYear) - getSortValue(a.monthYear));
+            if (countEl) countEl.innerText = sorted.length + " Statements";
+
+            let resHtml = '';
+            sorted.forEach(s => {
+                const inHand = ((Number(s.totalEarnings) || 0) - (Number(s.totalDeductions) || 0));
+                const pf = Number(s.employeePF) || 0;
+                resHtml += '<div class="salary-history-row">' +
+                    '<div>' +
+                        '<strong style="letter-spacing: -0.2px; font-size: 0.9rem;">' + s.monthYear + '</strong>' +
+                        '<div class="text-muted" style="font-size: 0.7rem;">PF: ₹' + Math.round(pf).toLocaleString('en-IN') + ' | Tax: ₹' + Math.round(Number(s.taxDeduction) || 0).toLocaleString('en-IN') + '</div>' +
+                    '</div>' +
+                    '<div class="text-end">' +
+                        '<strong style="color: var(--success); font-size: 0.95rem;">₹' + Math.round(inHand).toLocaleString('en-IN') + '</strong>' +
+                        '<div class="text-muted" style="font-size: 0.7rem;">In-Hand</div>' +
+                    '</div>' +
+                '</div>';
+            });
+            listEl.innerHTML = resHtml;
+        }
+
+        async function bootstrapSeedDataIfEmpty() {
+            try {
+                const db = await dbPromise;
+                const salCount = await db.transaction('salary', 'readonly').objectStore('salary').count();
+                const expCount = await db.transaction('expenses', 'readonly').objectStore('expenses').count();
+                const fuelCount = await db.transaction('fuel', 'readonly').objectStore('fuel').count();
+
+                if (salCount === 0 && expCount === 0 && fuelCount === 0) {
+                    console.log("[Bootstrap] Local cache empty. Hydrating from seed-data.json...");
+                    const resp = await fetch('data/seed-data.json');
+                    if (!resp.ok) return;
+                    const seed = await resp.json();
+
+                    if (seed.Salary && seed.Salary.length > 0) {
+                        const tx = db.transaction('salary', 'readwrite');
+                        for (const row of seed.Salary) { await tx.objectStore('salary').put(row); }
+                        cachedSalaryData = seed.Salary;
+                    }
+
+                    if (seed.Fuel && seed.Fuel.length > 0) {
+                        const tx = db.transaction('fuel', 'readwrite');
+                        await tx.objectStore('fuel').put({ monthYear: 'ALL', items: seed.Fuel });
+                        cachedFuelData = seed.Fuel;
+                    }
+
+                    if (seed.Expenses && seed.Expenses.length > 0) {
+                        const grouped = {};
+                        seed.Expenses.forEach(item => {
+                            let y = 0, m = 0;
+                            if (item.isoMonth) { const p = item.isoMonth.split('-'); y = parseInt(p[0], 10); m = parseInt(p[1], 10); }
+                            else if (item.monthYear) { const p = item.monthYear.split('-'); y = parseInt(p[0], 10); m = parseInt(p[1], 10); }
+                            if (y && m) {
+                                const k = 'exp_' + y + '_' + m;
+                                if (!grouped[k]) grouped[k] = [];
+                                grouped[k].push({ desc: item.desc, amt: item.amt, date: item.date, isDone: !!item.isDone, category: item.category || 'Misc' });
+                            }
+                        });
+                        const tx = db.transaction('expenses', 'readwrite');
+                        for (const k in grouped) {
+                            await tx.objectStore('expenses').put({ monthYear: k, items: grouped[k] });
+                        }
+                    }
+
+                    if (seed.Obligations && seed.Obligations.length > 0) {
+                        const grouped = {};
+                        seed.Obligations.forEach(item => {
+                            let y = 0, m = 0;
+                            if (item.isoMonth) { const p = item.isoMonth.split('-'); y = parseInt(p[0], 10); m = parseInt(p[1], 10); }
+                            else if (item.monthYear) { const p = item.monthYear.split('-'); y = parseInt(p[0], 10); m = parseInt(p[1], 10); }
+                            if (y && m) {
+                                const k = 'obl_' + y + '_' + m;
+                                if (!grouped[k]) grouped[k] = [];
+                                grouped[k].push({ desc: item.desc, amt: item.amt, date: item.date, isDone: !!item.isDone, category: item.category || 'EMI' });
+                            }
+                        });
+                        const tx = db.transaction('obligations', 'readwrite');
+                        for (const k in grouped) {
+                            await tx.objectStore('obligations').put({ monthYear: k, items: grouped[k] });
+                        }
+                    }
+
+                    renderInsights();
+                    renderSalaryHistory();
+                    renderFuelHistory();
+                    prepareFuelUI();
+                    await loadExpenses();
+                    await loadObligations();
+                }
+            } catch (err) {
+                console.warn("[Bootstrap] Notice:", err);
+            }
+        }
+
+
         function prepareFuelUI() {
+            renderFuelHistory();
             if(cachedFuelData.length > 0) {
                 const sorted = [...cachedFuelData].sort((a,b) => a.odo - b.odo); 
                 document.getElementById('fuelLastOdo').innerText = sorted[sorted.length - 1].odo;
@@ -1403,7 +1604,7 @@ body {
             try {
                 await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
                 hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; btn.style.backgroundColor = "#10b981";
-                setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; resetFuelForm(); prepareFuelUI(); calcFuelLive(); }, 1500);
+                setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; resetFuelForm(); renderFuelHistory(); prepareFuelUI(); calcFuelLive(); }, 1500);
             } catch(err) {
                 hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
                 await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });

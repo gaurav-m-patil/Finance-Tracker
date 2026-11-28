@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'fin-center-v7';
+﻿const CACHE_NAME = 'fin-center-v8';
 const ASSETS = [
     './',
     './index.html',

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Financial Command Center - Application Controller (FinApp)
  * Seamlessly manages UI interactions, Reactive Live State, Form Controls, Drag-and-Drop, and Modals
  */
@@ -11,6 +11,23 @@ window.FinApp = (function() {
     function hapticTap() { if (navigator.vibrate) navigator.vibrate(30); }
     function hapticSuccess() { if (navigator.vibrate) navigator.vibrate([50, 50, 50]); }
     function hapticError() { if (navigator.vibrate) navigator.vibrate([150, 50, 150]); }
+
+        // Modern Floating Toast Engine
+    function showToast(message, icon = "check_circle", type = "success") {
+        const container = document.getElementById("toastContainer");
+        if (!container) return;
+        const toast = document.createElement("div");
+        toast.className = "app-toast";
+        const iconColor = type === "success" ? "var(--success)" : (type === "error" ? "var(--danger)" : "var(--primary)");
+        toast.innerHTML = <span class="material-icons" style="font-size: 18px; color:  + iconColor + ;"> + icon + </span><span> + message + </span>;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = "0";
+            toast.style.transform = "translateY(-10px)";
+            toast.style.transition = "all 0.25s ease";
+            setTimeout(() => toast.remove(), 250);
+        }, 2200);
+    }
 
     function debounce(func, wait) {
         let timeout;
@@ -917,7 +934,7 @@ window.FinApp = (function() {
 
                 await FinDB.setItem('Salary', isoMonth, payload);
                 hapticSuccess();
-                btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved!`;
+                btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved!`; showToast("Salary Logged to Cloud", "account_balance");
                 btn.style.backgroundColor = "#10b981";
 
                 renderSalaryInsights();
@@ -979,7 +996,7 @@ window.FinApp = (function() {
                 await FinDB.setItem('Fuel', docId, payload);
 
                 hapticSuccess();
-                btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`;
+                btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; showToast("Fuel Refill Logged", "local_gas_station");
                 btn.style.backgroundColor = "#10b981";
 
                 setTimeout(() => {

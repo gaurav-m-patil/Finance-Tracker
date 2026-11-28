@@ -1,7 +1,8 @@
-const CACHE_NAME = 'fin-center-v3';
+﻿const CACHE_NAME = 'fin-center-v4';
 const ASSETS = [
     './',
     './index.html',
+    './css/app.css',
     './manifest.json',
     './vendor/firebase-app-compat.js',
     './vendor/firebase-firestore-compat.js',

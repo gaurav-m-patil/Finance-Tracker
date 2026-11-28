@@ -20,6 +20,8 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
+        <!-- Modern Modular Design System -->
+    <link rel="stylesheet" href="css/app.css">
     <style>
         :root {
             --app-bg: #f4f6f9; --card-bg: #ffffff; --input-bg: #f8fafc; --input-border: #e2e8f0;
@@ -99,17 +101,23 @@
 </head>
 <body>
 
-    <div class="global-header d-flex justify-content-between align-items-center mb-2 mt-2">
-        <h4 id="appMainTitle" style="font-weight: 800; margin: 0; letter-spacing: -0.5px;">Command Center</h4>
-        <div>
-            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="updateAppBtn" onclick="FinApp.forceAppUpdate()" style="background: var(--input-bg); color: var(--text-muted); width: 36px; height: 36px; border: 1px solid var(--input-border);" title="Hard Refresh App">
-                <span class="material-icons" style="font-size: 20px;">system_update_alt</span>
+        <!-- Modern Floating Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <div class="topbar-wrapper mt-3 mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <h4 class="brand-title" id="appMainTitle">Command Center</h4>
+            <span class="brand-badge">PRO</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button class="action-icon-btn" id="updateAppBtn" onclick="FinApp.forceAppUpdate()" title="Clear Cache & Reload">
+                <span class="material-icons" style="font-size: 19px;">refresh</span>
             </button>
-            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="syncDataBtn" onclick="FinApp.forceSyncAll()" style="background: var(--primary-glow); color: var(--primary); width: 36px; height: 36px; border: none;" title="Force Cloud Sync">
-                <span class="material-icons" style="font-size: 20px;">sync</span>
+            <button class="action-icon-btn" id="syncDataBtn" onclick="FinApp.forceSyncAll()" title="Cloud Realtime Sync">
+                <span class="material-icons" style="font-size: 19px;">cloud_done</span>
             </button>
-            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" onclick="FinApp.toggleTheme()" style="background: var(--input-bg); color: var(--text-main); width: 36px; height: 36px; border: 1px solid var(--input-border);">
-                <span class="material-icons" id="themeIcon" style="font-size: 20px;">dark_mode</span>
+            <button class="action-icon-btn" onclick="FinApp.toggleTheme()" title="Toggle Dark/Light Mode">
+                <span class="material-icons" id="themeIcon" style="font-size: 19px;">dark_mode</span>
             </button>
         </div>
     </div>
@@ -224,10 +232,10 @@
                 <label for="view-exp-insights">Insights</label>
             </div>
 
-            <div id="global-exp-month-nav" class="premium-card mb-2 d-flex align-items-center justify-content-between p-2 px-3 border-0" style="background: var(--input-bg);">
-                <button class="btn btn-sm d-flex align-items-center p-0" style="color: var(--text-main);" onclick="FinApp.changeExpMonth(-1)"><span class="material-icons">chevron_left</span></button>
-                <h6 class="mb-0" id="expMonthLabel" style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.9rem;">Loading...</h6>
-                <button class="btn btn-sm d-flex align-items-center p-0" style="color: var(--text-main);" onclick="FinApp.changeExpMonth(1)"><span class="material-icons">chevron_right</span></button>
+            <div id="global-exp-month-nav" class="month-nav-pill mb-3">
+                <button class="month-nav-btn" onclick="FinApp.changeExpMonth(-1)"><span class="material-icons" style="font-size:20px;">chevron_left</span></button>
+                <h6 class="mb-0" id="expMonthLabel" class="month-nav-label">Loading...</h6>
+                <button class="month-nav-btn" onclick="FinApp.changeExpMonth(1)"><span class="material-icons" style="font-size:20px;">chevron_right</span></button>
             </div>
 
             <!-- Sub-Tab 1: Daily Spend -->

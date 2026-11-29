@@ -1021,11 +1021,13 @@ body {
 .exp-input.exp-desc {
   flex: 1 !important;
   min-width: 0 !important;
-  text-overflow: ellipsis;
+  width: 100% !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
 }
-.exp-input.exp-desc:focus {
-  text-overflow: clip;
-}
+.exp-input.exp-desc::-webkit-scrollbar { display: none; }
 .exp-input.exp-amt {
   width: 76px !important;
   font-size: 0.85rem !important;
@@ -2677,16 +2679,14 @@ body {
                     } else {
                         tenureBtnHtml = `<button type="button" class="tenure-pill-btn" onclick="openEditTenureModal(this)" title="Tap to edit remaining months"><span class="material-icons" style="font-size: 11px;">update</span>${tInfo.remaining}m</button>`;
                     }
-                } else if (desc.trim().length > 0) {
-                    tenureBtnHtml = `<button type="button" class="tenure-pill-btn no-tenure" onclick="openEditTenureModal(this)" title="Add remaining months">+mos</button>`;
                 }
             }
 
             row.innerHTML = `
                 ${btnHtml}
-                <div class="d-flex align-items-center" style="flex: 1; min-width: 0; margin-right: 4px;">
+                <div class="d-flex align-items-center" style="flex: 1; min-width: 0; margin-right: 6px;">
                     ${tenureBtnHtml}
-                    <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 1; min-width: 0; width: 100%;" value="${desc}" title="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
+                    <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 1; min-width: 0; width: 100%; font-size: 0.88rem;" value="${desc}" title="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
                 </div>
                 <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
                 <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="width: 62px; flex-shrink: 0; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}">
@@ -2796,51 +2796,50 @@ body {
             if (emptyRow) container.appendChild(emptyRow);
         }
 
-        // Robust EMI Tenure Parser: extracts remaining months from ANY position
-        // Matches: (9m), [9m], (9 mos), 9m Moneyview, 9 mos Moneyview, [9] Moneyview, Moneyview (9m), Moneyview 9m
-        // Also matches fractional progress: (3/12), [3/12], 3/12
+        // Robust EMI Tenure Parser: extracts remaining months from ANY format
+        // Supports: '9 Moneyview Rutika', '9m Moneyview Rutika', 'Moneyview Rutika (9m)', 'Moneyview Rutika 9m'
         function parseEmiTenureInfo(descStr) {
-            if (!descStr) return { hasTenure: false, remaining: null, cleanBase: '', raw: descStr, isFraction: false };
+            if (!descStr) return { hasTenure: false, remaining: null, cleanBase: '', raw: descStr, isFraction: false, formatType: 'none' };
             let str = descStr.trim();
 
-            // 1. Fractional notation: (3/12), [3/12], or 3/12
+            // 1. Fractional notation: (3/12), [3/12]
             const fracRegex = /(?:[\(\[]\s*)?(\d+)\s*\/\s*(\d+)(?:\s*[\)\]])?/;
             const fracMatch = str.match(fracRegex);
             if (fracMatch) {
                 const cur = parseInt(fracMatch[1], 10);
                 const total = parseInt(fracMatch[2], 10);
                 const cleanBase = str.replace(fracRegex, '').trim().replace(/\s{2,}/g, ' ');
-                return { hasTenure: true, remaining: Math.max(0, total - cur), curInstallment: cur, totalInstallments: total, cleanBase, raw: str, isFraction: true };
+                return { hasTenure: true, remaining: Math.max(0, total - cur), curInstallment: cur, totalInstallments: total, cleanBase, raw: str, isFraction: true, formatType: 'frac' };
             }
 
-            // 2. Bracketed or explicit tenure: (9m), [9m], (9 mos), [9 months]
+            // 2. Bracketed tenure: e.g. (9m), [9m], (9 mos), [9 months]
             const bracketRegex = /[\(\[]\s*(\d+)\s*(m|mo|mos|months?|mth|mths)?\s*[\)\]]/i;
             const bMatch = str.match(bracketRegex);
             if (bMatch) {
                 const rem = parseInt(bMatch[1], 10);
                 const cleanBase = str.replace(bracketRegex, '').trim().replace(/\s{2,}/g, ' ');
-                return { hasTenure: true, remaining: rem, cleanBase, raw: str, isFraction: false };
+                return { hasTenure: true, remaining: rem, cleanBase, raw: str, isFraction: false, formatType: 'bracket' };
             }
 
-            // 3. Leading tenure notation: e.g. '9m Moneyview', '9 mos Moneyview', '10 Moneyview'
+            // 3. Leading tenure notation: e.g. '9 Moneyview Rutika', '9m Moneyview Rutika'
             const leadingRegex = /^(\d+)\s*(m|mo|mos|months?|mth|mths)?\s+(.+)$/i;
             const leadMatch = str.match(leadingRegex);
             if (leadMatch) {
                 const rem = parseInt(leadMatch[1], 10);
                 const base = leadMatch[3].trim();
-                return { hasTenure: true, remaining: rem, cleanBase: base, raw: str, isFraction: false };
+                return { hasTenure: true, remaining: rem, cleanBase: base, raw: str, isFraction: false, formatType: 'leading', unit: leadMatch[2] || '' };
             }
 
-            // 4. Trailing tenure notation without brackets: e.g. 'Moneyview 9m', 'Moneyview 9 mos'
+            // 4. Trailing tenure notation without brackets: e.g. 'Moneyview Rutika 9m'
             const trailingRegex = /^(.+?)\s+(\d+)\s*(m|mo|mos|months?|mth|mths)$/i;
             const trailMatch = str.match(trailingRegex);
             if (trailMatch) {
                 const base = trailMatch[1].trim();
                 const rem = parseInt(trailMatch[2], 10);
-                return { hasTenure: true, remaining: rem, cleanBase: base, raw: str, isFraction: false };
+                return { hasTenure: true, remaining: rem, cleanBase: base, raw: str, isFraction: false, formatType: 'trailing', unit: trailMatch[3] || 'm' };
             }
 
-            return { hasTenure: false, remaining: null, cleanBase: str, raw: str, isFraction: false };
+            return { hasTenure: false, remaining: null, cleanBase: str, raw: str, isFraction: false, formatType: 'none' };
         }
 
         // Helper: Parse and advance EMI tenure in description across calendar months
@@ -2848,7 +2847,7 @@ body {
             if (!descStr || monthDelta <= 0) return { newDesc: descStr, shouldInclude: true, remaining: null };
             const info = parseEmiTenureInfo(descStr);
             if (!info.hasTenure) {
-                // Perpetual standard recurring EMI
+                // Perpetual standard recurring EMI (like Moneyview Papa) without decrement
                 return { newDesc: descStr, shouldInclude: true, remaining: null };
             }
 
@@ -2865,7 +2864,18 @@ body {
             if (newRem <= 0) {
                 return { newDesc: descStr, shouldInclude: false, remaining: 0 };
             }
-            const newDesc = info.cleanBase ? `${info.cleanBase} (${newRem}m)` : `(${newRem}m)`;
+
+            // Preserve user's original preferred notation format!
+            let newDesc = '';
+            if (info.formatType === 'leading') {
+                const unitStr = info.unit ? info.unit : '';
+                newDesc = `${newRem}${unitStr ? unitStr + ' ' : ' '}${info.cleanBase}`;
+            } else if (info.formatType === 'trailing') {
+                newDesc = `${info.cleanBase} ${newRem}${info.unit || 'm'}`;
+            } else {
+                newDesc = info.cleanBase ? `${info.cleanBase} (${newRem}m)` : `(${newRem}m)`;
+            }
+
             return { newDesc, shouldInclude: true, remaining: newRem };
         }
 
@@ -2931,20 +2941,23 @@ body {
 
                 latestPriorObls.items.forEach(item => {
                     if (item.category === 'EMI' && item.amt > 0) {
-                        const priorBase = parseEmiTenureInfo(item.desc).cleanBase.toLowerCase();
+                        const priorInfo = parseEmiTenureInfo(item.desc);
+                        const priorBase = (priorInfo.cleanBase || item.desc).trim().toLowerCase();
 
-                        // Check if current month ALREADY has this EMI (by exact desc or base loan name)
+                        // Check if current month ALREADY has this EMI (matching base loan name or exact description)
                         const existsInCurrent = currentData.some(c => {
                             if (c.category !== 'EMI') return false;
-                            const cBase = parseEmiTenureInfo(c.desc).cleanBase.toLowerCase();
-                            return cBase === priorBase || c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
+                            const cInfo = parseEmiTenureInfo(c.desc);
+                            const cBase = (cInfo.cleanBase || c.desc).trim().toLowerCase();
+                            return (cBase.length > 0 && cBase === priorBase) || c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
                         });
 
                         // Also check if already carried over as arrears
                         const existsInCarried = carriedData.some(cd => {
                             if (cd.category !== 'EMI') return false;
-                            const cdBase = parseEmiTenureInfo(cd.desc).cleanBase.toLowerCase();
-                            return cdBase === priorBase || cd.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
+                            const cdInfo = parseEmiTenureInfo(cd.desc);
+                            const cdBase = (cdInfo.cleanBase || cd.desc).trim().toLowerCase();
+                            return (cdBase.length > 0 && cdBase === priorBase) || cd.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
                         });
 
                         if (!existsInCurrent && !existsInCarried) {

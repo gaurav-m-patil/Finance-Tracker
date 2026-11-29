@@ -1932,12 +1932,6 @@ body {
             document.getElementById('fuelDate').value = ""; 
             
             await bootstrapSeedDataIfEmpty();
-            // Immediate purge of all legacy EMIs across all months in IndexedDB
-            const emiPurged = await getMeta('emi_purge_nov29_v2');
-            if (!emiPurged) {
-                await clearAllEmis(true);
-                await setMeta('emi_purge_nov29_v2', 'true');
-            }
 
             const db = await dbPromise; 
             cachedSalaryData = await db.transaction('salary').objectStore('salary').getAll();
@@ -2494,7 +2488,7 @@ body {
             document.getElementById('editTenureSubtitle').innerText = fullDesc || 'Obligation';
 
             const tInfo = parseEmiTenureInfo(fullDesc);
-            document.getElementById('editTenureInput').value = tInfo.hasTenure ? tInfo.remaining : 6;
+            document.getElementById('editTenureInput').value = (tInfo.hasTenure && tInfo.remaining !== null) ? tInfo.remaining : 6;
 
             const modalEl = document.getElementById('editTenureModal');
             const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -2676,6 +2670,7 @@ body {
             const dupeFunc = isObligation ? `checkDuplicateRow(this, true)` : `checkDuplicateRow(this, false)`;
             const uncheckFunc = isObligation ? `smartUncheck(this, true)` : `smartUncheck(this, false)`;
             const saveFunc = isObligation ? `debouncedAutoSaveObligations()` : `debouncedAutoSaveExpenses()`;
+            const blurSaveFunc = isObligation ? `autoSaveObligations()` : `autoSaveExpenses()`;
             const dateFunc = isObligation ? `handleDateAutoFormat(this, event, true)` : `handleDateAutoFormat(this, event, false)`;
             const calcFunc = isObligation ? `calcObligationTotal()` : `calcExpenseTotal()`;
             
@@ -2693,6 +2688,8 @@ body {
                     } else {
                         tenureBtnHtml = `<button type="button" class="tenure-pill-btn" onclick="openEditTenureModal(this)" title="Tap to edit remaining months"><span class="material-icons" style="font-size: 11px;">update</span>${tInfo.remaining}m</button>`;
                     }
+                } else if (desc.trim().length > 0) {
+                    tenureBtnHtml = `<button type="button" class="tenure-pill-btn no-tenure" onclick="openEditTenureModal(this)" title="Add tenure/months"><span class="material-icons" style="font-size: 11px;">add</span>Tenure</button>`;
                 }
             }
 
@@ -2700,10 +2697,10 @@ body {
                 ${btnHtml}
                 <div class="d-flex align-items-center" style="flex: 1; min-width: 0; margin-right: 6px;">
                     ${tenureBtnHtml}
-                    <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 1; min-width: 0; width: 100%; font-size: 0.88rem;" value="${desc}" title="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
+                    <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 1; min-width: 0; width: 100%; font-size: 0.88rem;" value="${desc}" title="${desc}" onchange="${dupeFunc}; ${saveFunc}" onblur="${blurSaveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
                 </div>
-                <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
-                <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="width: 62px; flex-shrink: 0; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}">
+                <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" onblur="${blurSaveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
+                <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="width: 62px; flex-shrink: 0; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}" onchange="${saveFunc}" onblur="${blurSaveFunc}">
                 ${delActionHtml}
             `;
             return row;
@@ -2958,23 +2955,18 @@ body {
                         const priorInfo = parseEmiTenureInfo(item.desc);
                         const priorBase = (priorInfo.cleanBase || item.desc).trim().toLowerCase();
 
-                        // Check if current month ALREADY has this EMI (matching base loan name or exact description)
+                        // Check if current month ALREADY has this EMI's scheduled installment
+                        // We match on base name AND (amount OR description) to ensure distinct loans are never collided
                         const existsInCurrent = currentData.some(c => {
                             if (c.category !== 'EMI') return false;
                             const cInfo = parseEmiTenureInfo(c.desc);
                             const cBase = (cInfo.cleanBase || c.desc).trim().toLowerCase();
-                            return (cBase.length > 0 && cBase === priorBase) || c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
+                            return (cBase.length > 0 && cBase === priorBase && (c.amt === item.amt || !c.amt)) || c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
                         });
 
-                        // Also check if already carried over as arrears
-                        const existsInCarried = carriedData.some(cd => {
-                            if (cd.category !== 'EMI') return false;
-                            const cdInfo = parseEmiTenureInfo(cd.desc);
-                            const cdBase = (cdInfo.cleanBase || cd.desc).trim().toLowerCase();
-                            return (cdBase.length > 0 && cdBase === priorBase) || cd.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
-                        });
-
-                        if (!existsInCurrent && !existsInCarried) {
+                        // Note: Unpaid arrears in carriedData represent PAST overdue installments.
+                        // They must NEVER suppress the generation of the current month's regular EMI installment!
+                        if (!existsInCurrent) {
                             const tenureResult = advanceEmiTenure(item.desc, monthDelta);
                             if (tenureResult.shouldInclude) {
                                 let updatedDate = item.date;
@@ -3027,6 +3019,13 @@ body {
                 document.getElementById(`done-${cat}`).innerText = Math.round(compTotal).toLocaleString("en-IN");
             });
             calcObligationTotal();
+
+            // Auto-persist prospective installments into local IndexedDB so future months persist immediately
+            if (!record && currentData.length > 0) {
+                try {
+                    await db.transaction('obligations', 'readwrite').objectStore('obligations').put({ monthYear: currentOrigin, items: currentData });
+                } catch(e) {}
+            }
         }
 
         
@@ -3531,21 +3530,35 @@ body {
                 
                 if (res.data) {
                     const db = await dbPromise;
-                    await db.transaction('obligations', 'readwrite').objectStore('obligations').clear();
+                    const existingRecords = await db.transaction('obligations', 'readonly').objectStore('obligations').getAll();
+                    const existingMap = {};
+                    existingRecords.forEach(r => { if (r && r.monthYear) existingMap[r.monthYear] = r.items || []; });
 
                     const grouped = {};
                     res.data.forEach(row => {
-                        // If user requested to delete all EMIs, skip cloud EMIs so they don't resurrect!
+                        // If cloud returns legacy EMIs, skip them so wiped EMIs do not resurrect
                         if (row.category === 'EMI') return;
                         if (!grouped[row.monthYear]) grouped[row.monthYear] = [];
                         grouped[row.monthYear].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'Borrowed' });
                     });
                     
                     const tx = db.transaction('obligations', 'readwrite');
+                    const store = tx.objectStore('obligations');
+                    
+                    // Merge cloud non-EMI items with local EMIs
                     for (const [monthKey, items] of Object.entries(grouped)) {
-                        const [y, m] = monthKey.split('-'); 
-                        await tx.objectStore('obligations').put({ monthYear: `obl_${y}_${m}`, items: items });
+                        const [y, m] = monthKey.split('-');
+                        const storageKey = `obl_${y}_${m}`;
+                        const localEmis = (existingMap[storageKey] || []).filter(item => item.category === 'EMI');
+                        await store.put({ monthYear: storageKey, items: [...items, ...localEmis] });
+                        delete existingMap[storageKey];
                     }
+
+                    // Keep any local records for months not in cloud payload
+                    for (const [remKey, remItems] of Object.entries(existingMap)) {
+                        await store.put({ monthYear: remKey, items: remItems });
+                    }
+
                     await setMeta('lastOblSync', res.timestamp); 
                     await loadObligations();
                     initSortable();

@@ -538,6 +538,91 @@ body {
   gap: 8px;
   pointer-events: none;
 }
+/* --- Month Selector Modal Styles --- */
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.month-btn {
+  padding: 10px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  text-align: center;
+}
+.month-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.month-btn.active {
+  background: var(--primary) !important;
+  color: #ffffff !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+}
+.year-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--input-bg);
+  border-radius: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--input-border);
+}
+.year-step-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.year-step-btn:hover {
+  color: var(--primary);
+  background: var(--primary-subtle);
+}
+.year-display {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-main);
+  min-width: 60px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+.btn-add-next-month {
+  background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+  transition: all 0.2s;
+  width: 100%;
+}
+.btn-add-next-month:hover {
+  opacity: 0.95;
+  transform: translateY(-1px);
+}
+
 .app-toast {
   background: var(--card-bg);
   color: var(--text-main);
@@ -1037,9 +1122,12 @@ body {
             </div>
 
             <div id="global-exp-month-nav" class="month-nav-pill mb-3">
-                <button class="month-nav-btn" onclick="changeExpMonth(-1)"><span class="material-icons" style="font-size:20px;">chevron_left</span></button>
-                <h6 class="mb-0" id="expMonthLabel" style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.9rem;">Loading...</h6>
-                <button class="month-nav-btn" onclick="changeExpMonth(1)"><span class="material-icons" style="font-size:20px;">chevron_right</span></button>
+                <button class="month-nav-btn" onclick="changeExpMonth(-1)" title="Previous Month"><span class="material-icons" style="font-size:20px;">chevron_left</span></button>
+                <div class="d-flex align-items-center gap-1" onclick="openMonthPickerModal()" style="cursor: pointer; user-select: none;" title="Select or Add Month">
+                    <h6 class="mb-0" id="expMonthLabel" style="font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.9rem;">Loading...</h6>
+                    <span class="material-icons text-muted" style="font-size: 16px;">arrow_drop_down</span>
+                </div>
+                <button class="month-nav-btn" onclick="changeExpMonth(1)" title="Next Month"><span class="material-icons" style="font-size:20px;">chevron_right</span></button>
             </div>
 
             <!-- Sub-Tab 1: Daily Spend -->
@@ -1304,6 +1392,47 @@ body {
             </div>
 
         </div>
+    </div>
+
+    <!-- Month Selector & Add Month Modal -->
+    <div class="modal fade" id="monthPickerModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered px-3">
+        <div class="modal-content" style="background-color: var(--card-bg); border-radius: 20px; border: 1px solid var(--input-border); box-shadow: var(--card-shadow);">
+          <div class="modal-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="material-icons" style="color: var(--primary); font-size: 20px;">calendar_month</span>
+                    <h6 class="mb-0 fw-bold" style="color: var(--text-main);">Select Month</h6>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Year Stepper -->
+            <div class="year-stepper mb-3">
+                <button type="button" class="year-step-btn" onclick="stepPickerYear(-1)">
+                    <span class="material-icons" style="font-size: 20px;">chevron_left</span>
+                </button>
+                <div class="year-display" id="pickerYearDisplay">2026</div>
+                <button type="button" class="year-step-btn" onclick="stepPickerYear(1)">
+                    <span class="material-icons" style="font-size: 20px;">chevron_right</span>
+                </button>
+            </div>
+
+            <!-- 12 Month Grid -->
+            <div class="month-grid mb-3" id="pickerMonthGrid">
+                <!-- Populated via JS renderMonthPicker() -->
+            </div>
+
+            <!-- Add / Initialize Next Month Action -->
+            <div class="pt-2 border-top" style="border-color: var(--input-border) !important;">
+                <button type="button" class="btn-add-next-month" onclick="quickAddNextMonth()">
+                    <span class="material-icons" style="font-size: 18px;">add_circle</span>
+                    <span id="addNextMonthLabel">+ Add Month (Next)</span>
+                </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Settlement Popup Modal -->
@@ -1982,6 +2111,74 @@ body {
         function getExpStorageKey() { return `exp_${currentExpYear}_${currentExpMonth}`; }
         function getOblStorageKey() { return `obl_${currentExpYear}_${currentExpMonth}`; }
 
+        let pickerActiveYear = 2026;
+
+        function openMonthPickerModal() {
+            hapticTap();
+            pickerActiveYear = currentExpYear;
+            renderMonthPicker();
+            const modalEl = document.getElementById('monthPickerModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }
+
+        function stepPickerYear(offset) {
+            hapticTap();
+            pickerActiveYear += offset;
+            renderMonthPicker();
+        }
+
+        function renderMonthPicker() {
+            document.getElementById('pickerYearDisplay').innerText = pickerActiveYear;
+            const grid = document.getElementById('pickerMonthGrid');
+            if (!grid) return;
+            
+            grid.innerHTML = '';
+            monthNames.forEach((name, idx) => {
+                const monthNum = idx + 1;
+                const isSelected = (pickerActiveYear === currentExpYear && monthNum === currentExpMonth);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `month-btn ${isSelected ? 'active' : ''}`;
+                btn.innerText = name.slice(0, 3).toUpperCase();
+                btn.onclick = () => selectPickerMonth(pickerActiveYear, monthNum);
+                grid.appendChild(btn);
+            });
+
+            // Update Add Next Month button label
+            let nextM = currentExpMonth + 1;
+            let nextY = currentExpYear;
+            if (nextM > 12) { nextM = 1; nextY++; }
+            const nextLabel = document.getElementById('addNextMonthLabel');
+            if (nextLabel) {
+                nextLabel.innerText = `+ Open / Add ${monthNames[nextM - 1].slice(0, 3)} ${nextY}`;
+            }
+        }
+
+        async function selectPickerMonth(year, month) {
+            hapticTap();
+            currentExpYear = year;
+            currentExpMonth = month;
+            
+            const modalEl = document.getElementById('monthPickerModal');
+            const inst = bootstrap.Modal.getInstance(modalEl);
+            if (inst) inst.hide();
+
+            document.getElementById('expMonthLabel').innerText = `${monthNames[currentExpMonth - 1]} ${currentExpYear}`;
+            await loadExpenses();
+            await loadObligations();
+            initSortable();
+            if (document.getElementById('view-exp-insights').checked) renderExpenseInsights();
+        }
+
+        async function quickAddNextMonth() {
+            hapticSuccess();
+            let nextM = currentExpMonth + 1;
+            let nextY = currentExpYear;
+            if (nextM > 12) { nextM = 1; nextY++; }
+            await selectPickerMonth(nextY, nextM);
+        }
+
         async function changeExpMonth(offset) {
             hapticTap(); currentExpMonth += offset;
             if (currentExpMonth > 12) { currentExpMonth = 1; currentExpYear++; } else if (currentExpMonth < 1) { currentExpMonth = 12; currentExpYear--; }
@@ -2094,13 +2291,14 @@ body {
             initSortable();
         }
 
-        function createRowHtml(desc, amt, dateStr, isDone, category, isObligation, origin = "", isCarriedOver = false) {
+        function createRowHtml(desc, amt, dateStr, isDone, category, isObligation, origin = "", isCarriedOver = false, isArrears = false) {
             const row = document.createElement('div'); 
             row.className = `exp-row ${isDone ? 'is-done' : ''}`;
             row.setAttribute('data-category', category);
             
             row.setAttribute('data-origin', origin);
             if (isCarriedOver) row.setAttribute('data-carried-over', 'true');
+            if (isArrears) row.setAttribute('data-arrears', 'true');
             
             let btnHtml = '';
             
@@ -2173,6 +2371,45 @@ body {
             calcExpenseTotal();
         }
 
+        // Helper: Parse and advance EMI tenure in description
+        // Supports: (6m), [6m], (6 mos), (6 months), (4/12), [4/12]
+        function advanceEmiTenure(descStr, monthDelta = 1) {
+            if (!descStr || monthDelta <= 0) return { newDesc: descStr, shouldInclude: true, remaining: null };
+            let str = descStr.trim();
+            
+            // Format 1: (6m), [6m], (6 mos), (6 months)
+            const remainingRegex = /[\(\[]\s*(\d+)\s*(m|mo|mos|months?)\s*[\)\]]/i;
+            const remMatch = str.match(remainingRegex);
+            if (remMatch) {
+                const totalRem = parseInt(remMatch[1], 10);
+                const newRem = totalRem - monthDelta;
+                if (newRem <= 0) {
+                    return { newDesc: str, shouldInclude: false, remaining: 0 };
+                }
+                const newTag = `(${newRem}m)`;
+                const newDesc = str.replace(remainingRegex, newTag);
+                return { newDesc: newDesc, shouldInclude: true, remaining: newRem };
+            }
+
+            // Format 2: (4/12), [4/12]
+            const installmentRegex = /[\(\[]\s*(\d+)\s*\/\s*(\d+)\s*[\)\]]/;
+            const instMatch = str.match(installmentRegex);
+            if (instMatch) {
+                const curInst = parseInt(instMatch[1], 10);
+                const totalInst = parseInt(instMatch[2], 10);
+                const newInst = curInst + monthDelta;
+                if (newInst > totalInst) {
+                    return { newDesc: str, shouldInclude: false, remaining: 0 };
+                }
+                const newTag = `(${newInst}/${totalInst})`;
+                const newDesc = str.replace(installmentRegex, newTag);
+                return { newDesc: newDesc, shouldInclude: true, remaining: (totalInst - newInst) };
+            }
+
+            // Standard recurring EMI without tenure counter: perpetually carries over as scheduled installment
+            return { newDesc: str, shouldInclude: true, remaining: null };
+        }
+
         async function loadObligations() {
             const cats = ['EMI', 'Borrowed', 'Lent'];
             const db = await dbPromise;
@@ -2194,7 +2431,7 @@ body {
                 if (recSortVal < currentSortVal) {
                     oblRecord.items.forEach(item => {
                         if (!item.isDone && item.amt > 0) {
-                            // Check if this item is already handled in current month's local record
+                            // Check if this item is already handled in current month's local record or already carried
                             const alreadyInCurrent = currentData.some(c => c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase() && c.category === item.category);
                             const alreadyCarried = carriedData.some(d => d.desc.trim().toLowerCase() === item.desc.trim().toLowerCase() && d.category === item.category);
                             
@@ -2207,33 +2444,56 @@ body {
                 }
             });
 
-            // 2. If current month has NO EMIs entered yet, auto-populate recurring loan installments from latest known schedule
+            // 2. If current month has NO EMIs entered yet, auto-populate recurring loan installments from nearest prior month with tenure decrement
             const currentEmis = currentData.filter(i => i.category === 'EMI');
             if (currentEmis.length === 0) {
                 let latestPriorObls = null;
                 let maxPriorSort = 0;
+                let priorYear = 0;
+                let priorMonth = 0;
+
                 allObls.forEach(oblRecord => {
                     if (!oblRecord.monthYear || !oblRecord.items) return;
                     const parts = oblRecord.monthYear.split('_');
                     if (parts.length < 3) return;
-                    const sVal = (parseInt(parts[1], 10) * 100) + parseInt(parts[2], 10);
+                    const y = parseInt(parts[1], 10);
+                    const m = parseInt(parts[2], 10);
+                    const sVal = (y * 100) + m;
                     if (sVal < currentSortVal && sVal > maxPriorSort) {
                         maxPriorSort = sVal;
                         latestPriorObls = oblRecord;
+                        priorYear = y;
+                        priorMonth = m;
                     }
                 });
+
                 if (latestPriorObls && latestPriorObls.items) {
+                    // Compute exact calendar month delta between prior record and current view
+                    const monthDelta = ((currentExpYear - priorYear) * 12) + (currentExpMonth - priorMonth);
+                    const activeMonthShort = monthNames[currentExpMonth - 1].slice(0, 3);
+
                     latestPriorObls.items.forEach(item => {
                         if (item.category === 'EMI' && item.amt > 0) {
-                            // Only add if not already marked as overdue arrears
-                            if (!carriedData.some(cd => cd.desc.trim().toLowerCase() === item.desc.trim().toLowerCase())) {
-                                currentData.push({
-                                    desc: item.desc,
-                                    amt: item.amt,
-                                    date: item.date,
-                                    isDone: false,
-                                    category: 'EMI'
-                                });
+                            // Check tenure progression
+                            const tenureResult = advanceEmiTenure(item.desc, monthDelta);
+                            if (tenureResult.shouldInclude) {
+                                // Update day with current month's short name (e.g., 04-Nov -> 04-Dec)
+                                let updatedDate = item.date;
+                                if (item.date && item.date.includes('-')) {
+                                    const dayPart = item.date.split('-')[0];
+                                    updatedDate = `${dayPart}-${activeMonthShort}`;
+                                }
+                                
+                                // Do not duplicate if already carried as arrears
+                                if (!carriedData.some(cd => cd.desc.trim().toLowerCase() === tenureResult.newDesc.trim().toLowerCase())) {
+                                    currentData.push({
+                                        desc: tenureResult.newDesc,
+                                        amt: item.amt,
+                                        date: updatedDate,
+                                        isDone: false,
+                                        category: 'EMI'
+                                    });
+                                }
                             }
                         }
                     });

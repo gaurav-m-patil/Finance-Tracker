@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'fin-center-v20';
+﻿const CACHE_NAME = 'fin-center-v21';
 const ASSETS = [
     './',
     './index.html',
@@ -26,22 +26,25 @@ self.addEventListener('activate', event => {
     self.clients.claim();
 });
 
-// Network-First Strategy
+// Network-First Strategy (bypass HTTP cache for same-origin updates, fallback to cache offline)
 self.addEventListener('fetch', event => {
-    // --- ADD THIS LINE TO PROTECT YOUR DATA SYNC ---
-    if (event.request.url.includes('script.google.com')) return; 
-    // -----------------------------------------------
+    if (event.request.method !== 'GET' || event.request.url.includes('script.google.com')) return;
+
+    const isSameOrigin = event.request.url.startsWith(self.location.origin);
+    const networkRequest = isSameOrigin
+        ? new Request(event.request.url, { method: 'GET', cache: 'no-cache' })
+        : event.request;
 
     event.respondWith(
-        fetch(event.request)
+        fetch(networkRequest)
         .then(response => {
-            // If network works, update the cache with the fresh file
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+            if (response && response.ok) {
+                const responseClone = response.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseClone));
+            }
             return response;
         })
         .catch(() => {
-            // If offline, serve from cache
             return caches.match(event.request);
         })
     );

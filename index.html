@@ -1310,10 +1310,15 @@ body {
                 <!-- Zero-Scroll Category Selector & Quick Add Button -->
                 <div class="add-obl-header-bar">
                     <span class="text-muted fw-bold" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">Obligations</span>
-                    <button type="button" class="btn-quick-add-obl" onclick="openAddObligationModal()">
-                        <span class="material-icons" style="font-size: 16px;">add_circle</span>
-                        <span id="addOblBtnLabel">+ Add EMI / Debt</span>
-                    </button>
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="btn btn-sm text-danger p-0 d-inline-flex align-items-center me-1" onclick="clearAllEmis()" title="Delete all EMI obligations" style="font-size: 0.72rem; font-weight: 700; text-decoration: none; background: transparent; border: none;">
+                            <span class="material-icons me-1" style="font-size: 14px;">delete_sweep</span> Clear EMIs
+                        </button>
+                        <button type="button" class="btn-quick-add-obl" onclick="openAddObligationModal()">
+                            <span class="material-icons" style="font-size: 16px;">add_circle</span>
+                            <span id="addOblBtnLabel">+ Add EMI / Debt</span>
+                        </button>
+                    </div>
                 </div>
                 <div class="cat-tab-bar">
                     <div class="cat-tab-btn active" id="btn-obl-EMI" onclick="switchOblCategory('EMI')">
@@ -2198,6 +2203,12 @@ body {
                     prepareFuelUI();
                     await loadExpenses();
                     await loadObligations();
+                }
+
+                // Check one-time flag to purge legacy seed EMIs as requested by user
+                const emiCleared = await getMeta('emi_cleared_v1');
+                if (!emiCleared) {
+                    await clearAllEmis(true);
                 }
             } catch (err) {
                 console.warn("[Bootstrap] Notice:", err);
@@ -3369,6 +3380,49 @@ body {
                 await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
             }
             setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2500);
+        }
+
+        // Function to wipe out ALL EMI obligations across all months in IndexedDB
+        // Leaves 'Borrowed' and 'Lent' records 100% intact!
+        async function clearAllEmis(skipConfirm = false) {
+            if (!skipConfirm) {
+                if (!confirm("Are you sure you want to delete ALL EMI obligations across all months? (Your Borrowed and Lent records will NOT be touched).")) {
+                    return;
+                }
+            }
+
+            hapticTap();
+            const db = await dbPromise;
+            const tx = db.transaction('obligations', 'readwrite');
+            const store = tx.objectStore('obligations');
+            const allRecords = await store.getAll();
+
+            for (const record of allRecords) {
+                if (record && record.items) {
+                    // Filter out EMI category items ONLY, keeping Borrowed and Lent completely intact
+                    const nonEmiItems = record.items.filter(item => item.category !== 'EMI');
+                    await store.put({ monthYear: record.monthYear, items: nonEmiItems });
+                }
+            }
+
+            // Also remove from any syncQueue payloads if present
+            try {
+                const qTx = db.transaction('syncQueue', 'readwrite');
+                const qStore = qTx.objectStore('syncQueue');
+                const qRecords = await qStore.getAll();
+                for (const q of qRecords) {
+                    if (q.payload && q.payload.type === 'obligation' && q.payload.items) {
+                        q.payload.items = q.payload.items.filter(item => item.category !== 'EMI');
+                        await qStore.put(q);
+                    }
+                }
+            } catch (e) {}
+
+            await setMeta('emi_cleared_v1', 'true');
+            await loadObligations();
+            initSortable();
+            hapticSuccess();
+            showToast("All EMI obligations removed. Ready for new entries.", "delete_sweep", "success");
         }
 
         async function syncObligationsToCloud() {

@@ -2477,16 +2477,8 @@ body {
 
             document.getElementById('editTenureSubtitle').innerText = fullDesc || 'Obligation';
 
-            let curMonths = 0;
-            const remMatch = fullDesc.match(/[\(\[]\s*(\d+)\s*(m|mo|mos|months?)\s*[\)\]]/i);
-            const fracMatch = fullDesc.match(/[\(\[]\s*(\d+)\s*\/\s*(\d+)\s*[\)\]]/);
-            if (remMatch) {
-                curMonths = parseInt(remMatch[1], 10);
-            } else if (fracMatch) {
-                curMonths = Math.max(0, parseInt(fracMatch[2], 10) - parseInt(fracMatch[1], 10));
-            }
-
-            document.getElementById('editTenureInput').value = curMonths || 6;
+            const tInfo = parseEmiTenureInfo(fullDesc);
+            document.getElementById('editTenureInput').value = tInfo.hasTenure ? tInfo.remaining : 6;
 
             const modalEl = document.getElementById('editTenureModal');
             const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -2509,12 +2501,13 @@ body {
             const descInput = activeTenureRow.querySelector('.exp-desc');
             let curDesc = descInput.value.trim();
 
-            // Strip existing notation
-            curDesc = curDesc.replace(/[\(\[]\s*(\d+)\s*(m|mo|mos|months?)\s*[\)\]]/gi, '').trim();
-            curDesc = curDesc.replace(/[\(\[]\s*(\d+)\s*\/\s*(\d+)\s*[\)\]]/g, '').trim();
+            const tInfo = parseEmiTenureInfo(curDesc);
+            const baseName = tInfo.cleanBase || curDesc;
 
             if (newMonths > 0) {
-                curDesc = `${curDesc} (${newMonths}m)`;
+                curDesc = `${baseName} (${newMonths}m)`;
+            } else {
+                curDesc = baseName;
             }
 
             descInput.value = curDesc;
@@ -2677,12 +2670,13 @@ body {
 
             let tenureBtnHtml = '';
             if (isObligation && category === 'EMI') {
-                const remMatch = desc.match(/[\(\[]\s*(\d+)\s*(m|mo|mos|months?)\s*[\)\]]/i);
-                const fracMatch = desc.match(/[\(\[]\s*(\d+)\s*\/\s*(\d+)\s*[\)\]]/);
-                if (remMatch) {
-                    tenureBtnHtml = `<button type="button" class="tenure-pill-btn" onclick="openEditTenureModal(this)" title="Tap to edit remaining months"><span class="material-icons" style="font-size: 11px;">update</span>${remMatch[1]}m</button>`;
-                } else if (fracMatch) {
-                    tenureBtnHtml = `<button type="button" class="tenure-pill-btn" onclick="openEditTenureModal(this)" title="Tap to edit installment"><span class="material-icons" style="font-size: 11px;">update</span>${fracMatch[1]}/${fracMatch[2]}</button>`;
+                const tInfo = parseEmiTenureInfo(desc);
+                if (tInfo.hasTenure) {
+                    if (tInfo.isFraction) {
+                        tenureBtnHtml = `<button type="button" class="tenure-pill-btn" onclick="openEditTenureModal(this)" title="Tap to edit installment"><span class="material-icons" style="font-size: 11px;">update</span>${tInfo.curInstallment}/${tInfo.totalInstallments}</button>`;
+                    } else {
+                        tenureBtnHtml = `<button type="button" class="tenure-pill-btn" onclick="openEditTenureModal(this)" title="Tap to edit remaining months"><span class="material-icons" style="font-size: 11px;">update</span>${tInfo.remaining}m</button>`;
+                    }
                 } else if (desc.trim().length > 0) {
                     tenureBtnHtml = `<button type="button" class="tenure-pill-btn no-tenure" onclick="openEditTenureModal(this)" title="Add remaining months">+mos</button>`;
                 }
@@ -2802,43 +2796,77 @@ body {
             if (emptyRow) container.appendChild(emptyRow);
         }
 
-        // Helper: Parse and advance EMI tenure in description
-        // Supports: (6m), [6m], (6 mos), (6 months), (4/12), [4/12]
+        // Robust EMI Tenure Parser: extracts remaining months from ANY position
+        // Matches: (9m), [9m], (9 mos), 9m Moneyview, 9 mos Moneyview, [9] Moneyview, Moneyview (9m), Moneyview 9m
+        // Also matches fractional progress: (3/12), [3/12], 3/12
+        function parseEmiTenureInfo(descStr) {
+            if (!descStr) return { hasTenure: false, remaining: null, cleanBase: '', raw: descStr, isFraction: false };
+            let str = descStr.trim();
+
+            // 1. Fractional notation: (3/12), [3/12], or 3/12
+            const fracRegex = /(?:[\(\[]\s*)?(\d+)\s*\/\s*(\d+)(?:\s*[\)\]])?/;
+            const fracMatch = str.match(fracRegex);
+            if (fracMatch) {
+                const cur = parseInt(fracMatch[1], 10);
+                const total = parseInt(fracMatch[2], 10);
+                const cleanBase = str.replace(fracRegex, '').trim().replace(/\s{2,}/g, ' ');
+                return { hasTenure: true, remaining: Math.max(0, total - cur), curInstallment: cur, totalInstallments: total, cleanBase, raw: str, isFraction: true };
+            }
+
+            // 2. Bracketed or explicit tenure: (9m), [9m], (9 mos), [9 months]
+            const bracketRegex = /[\(\[]\s*(\d+)\s*(m|mo|mos|months?|mth|mths)?\s*[\)\]]/i;
+            const bMatch = str.match(bracketRegex);
+            if (bMatch) {
+                const rem = parseInt(bMatch[1], 10);
+                const cleanBase = str.replace(bracketRegex, '').trim().replace(/\s{2,}/g, ' ');
+                return { hasTenure: true, remaining: rem, cleanBase, raw: str, isFraction: false };
+            }
+
+            // 3. Leading tenure notation: e.g. '9m Moneyview', '9 mos Moneyview', '10 Moneyview'
+            const leadingRegex = /^(\d+)\s*(m|mo|mos|months?|mth|mths)?\s+(.+)$/i;
+            const leadMatch = str.match(leadingRegex);
+            if (leadMatch) {
+                const rem = parseInt(leadMatch[1], 10);
+                const base = leadMatch[3].trim();
+                return { hasTenure: true, remaining: rem, cleanBase: base, raw: str, isFraction: false };
+            }
+
+            // 4. Trailing tenure notation without brackets: e.g. 'Moneyview 9m', 'Moneyview 9 mos'
+            const trailingRegex = /^(.+?)\s+(\d+)\s*(m|mo|mos|months?|mth|mths)$/i;
+            const trailMatch = str.match(trailingRegex);
+            if (trailMatch) {
+                const base = trailMatch[1].trim();
+                const rem = parseInt(trailMatch[2], 10);
+                return { hasTenure: true, remaining: rem, cleanBase: base, raw: str, isFraction: false };
+            }
+
+            return { hasTenure: false, remaining: null, cleanBase: str, raw: str, isFraction: false };
+        }
+
+        // Helper: Parse and advance EMI tenure in description across calendar months
         function advanceEmiTenure(descStr, monthDelta = 1) {
             if (!descStr || monthDelta <= 0) return { newDesc: descStr, shouldInclude: true, remaining: null };
-            let str = descStr.trim();
-            
-            // Format 1: (6m), [6m], (6 mos), (6 months)
-            const remainingRegex = /[\(\[]\s*(\d+)\s*(m|mo|mos|months?)\s*[\)\]]/i;
-            const remMatch = str.match(remainingRegex);
-            if (remMatch) {
-                const totalRem = parseInt(remMatch[1], 10);
-                const newRem = totalRem - monthDelta;
-                if (newRem <= 0) {
-                    return { newDesc: str, shouldInclude: false, remaining: 0 };
-                }
-                const newTag = `(${newRem}m)`;
-                const newDesc = str.replace(remainingRegex, newTag);
-                return { newDesc: newDesc, shouldInclude: true, remaining: newRem };
+            const info = parseEmiTenureInfo(descStr);
+            if (!info.hasTenure) {
+                // Perpetual standard recurring EMI
+                return { newDesc: descStr, shouldInclude: true, remaining: null };
             }
 
-            // Format 2: (4/12), [4/12]
-            const installmentRegex = /[\(\[]\s*(\d+)\s*\/\s*(\d+)\s*[\)\]]/;
-            const instMatch = str.match(installmentRegex);
-            if (instMatch) {
-                const curInst = parseInt(instMatch[1], 10);
-                const totalInst = parseInt(instMatch[2], 10);
-                const newInst = curInst + monthDelta;
-                if (newInst > totalInst) {
-                    return { newDesc: str, shouldInclude: false, remaining: 0 };
+            if (info.isFraction) {
+                const newCur = info.curInstallment + monthDelta;
+                if (newCur > info.totalInstallments) {
+                    return { newDesc: descStr, shouldInclude: false, remaining: 0 };
                 }
-                const newTag = `(${newInst}/${totalInst})`;
-                const newDesc = str.replace(installmentRegex, newTag);
-                return { newDesc: newDesc, shouldInclude: true, remaining: (totalInst - newInst) };
+                const newDesc = info.cleanBase ? `${info.cleanBase} (${newCur}/${info.totalInstallments})` : `(${newCur}/${info.totalInstallments})`;
+                return { newDesc, shouldInclude: true, remaining: (info.totalInstallments - newCur) };
             }
 
-            // Standard recurring EMI without tenure counter: perpetually carries over as scheduled installment
-            return { newDesc: str, shouldInclude: true, remaining: null };
+            const newRem = info.remaining - monthDelta;
+            if (newRem <= 0) {
+                return { newDesc: descStr, shouldInclude: false, remaining: 0 };
+            }
+            const newDesc = info.cleanBase ? `${info.cleanBase} (${newRem}m)` : `(${newRem}m)`;
+            return { newDesc, shouldInclude: true, remaining: newRem };
         }
 
         async function loadObligations() {
@@ -2875,60 +2903,69 @@ body {
                 }
             });
 
-            // 2. If current month has NO EMIs entered yet, auto-populate recurring loan installments from nearest prior month with tenure decrement
-            const currentEmis = currentData.filter(i => i.category === 'EMI');
-            if (currentEmis.length === 0) {
-                let latestPriorObls = null;
-                let maxPriorSort = 0;
-                let priorYear = 0;
-                let priorMonth = 0;
+            // 2. Auto-populate recurring loan installments from nearest prior month with tenure decrement
+            // Propagate all active EMIs from prior months (regardless of whether they were paid/marked done in November)
+            let latestPriorObls = null;
+            let maxPriorSort = 0;
+            let priorYear = 0;
+            let priorMonth = 0;
 
-                allObls.forEach(oblRecord => {
-                    if (!oblRecord.monthYear || !oblRecord.items) return;
-                    const parts = oblRecord.monthYear.split('_');
-                    if (parts.length < 3) return;
-                    const y = parseInt(parts[1], 10);
-                    const m = parseInt(parts[2], 10);
-                    const sVal = (y * 100) + m;
-                    if (sVal < currentSortVal && sVal > maxPriorSort) {
-                        maxPriorSort = sVal;
-                        latestPriorObls = oblRecord;
-                        priorYear = y;
-                        priorMonth = m;
-                    }
-                });
+            allObls.forEach(oblRecord => {
+                if (!oblRecord.monthYear || !oblRecord.items) return;
+                const parts = oblRecord.monthYear.split('_');
+                if (parts.length < 3) return;
+                const y = parseInt(parts[1], 10);
+                const m = parseInt(parts[2], 10);
+                const sVal = (y * 100) + m;
+                if (sVal < currentSortVal && sVal > maxPriorSort) {
+                    maxPriorSort = sVal;
+                    latestPriorObls = oblRecord;
+                    priorYear = y;
+                    priorMonth = m;
+                }
+            });
 
-                if (latestPriorObls && latestPriorObls.items) {
-                    // Compute exact calendar month delta between prior record and current view
-                    const monthDelta = ((currentExpYear - priorYear) * 12) + (currentExpMonth - priorMonth);
-                    const activeMonthShort = monthNames[currentExpMonth - 1].slice(0, 3);
+            if (latestPriorObls && latestPriorObls.items) {
+                const monthDelta = ((currentExpYear - priorYear) * 12) + (currentExpMonth - priorMonth);
+                const activeMonthShort = monthNames[currentExpMonth - 1].slice(0, 3);
 
-                    latestPriorObls.items.forEach(item => {
-                        if (item.category === 'EMI' && item.amt > 0) {
-                            // Check tenure progression
+                latestPriorObls.items.forEach(item => {
+                    if (item.category === 'EMI' && item.amt > 0) {
+                        const priorBase = parseEmiTenureInfo(item.desc).cleanBase.toLowerCase();
+
+                        // Check if current month ALREADY has this EMI (by exact desc or base loan name)
+                        const existsInCurrent = currentData.some(c => {
+                            if (c.category !== 'EMI') return false;
+                            const cBase = parseEmiTenureInfo(c.desc).cleanBase.toLowerCase();
+                            return cBase === priorBase || c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
+                        });
+
+                        // Also check if already carried over as arrears
+                        const existsInCarried = carriedData.some(cd => {
+                            if (cd.category !== 'EMI') return false;
+                            const cdBase = parseEmiTenureInfo(cd.desc).cleanBase.toLowerCase();
+                            return cdBase === priorBase || cd.desc.trim().toLowerCase() === item.desc.trim().toLowerCase();
+                        });
+
+                        if (!existsInCurrent && !existsInCarried) {
                             const tenureResult = advanceEmiTenure(item.desc, monthDelta);
                             if (tenureResult.shouldInclude) {
-                                // Update day with current month's short name (e.g., 04-Nov -> 04-Dec)
                                 let updatedDate = item.date;
                                 if (item.date && item.date.includes('-')) {
                                     const dayPart = item.date.split('-')[0];
                                     updatedDate = `${dayPart}-${activeMonthShort}`;
                                 }
-                                
-                                // Do not duplicate if already carried as arrears
-                                if (!carriedData.some(cd => cd.desc.trim().toLowerCase() === tenureResult.newDesc.trim().toLowerCase())) {
-                                    currentData.push({
-                                        desc: tenureResult.newDesc,
-                                        amt: item.amt,
-                                        date: updatedDate,
-                                        isDone: false,
-                                        category: 'EMI'
-                                    });
-                                }
+                                currentData.push({
+                                    desc: tenureResult.newDesc,
+                                    amt: item.amt,
+                                    date: updatedDate,
+                                    isDone: false,
+                                    category: 'EMI'
+                                });
                             }
                         }
-                    });
-                }
+                    }
+                });
             }
 
             cats.forEach(cat => {
@@ -3325,7 +3362,8 @@ body {
             const btn = document.getElementById("saveOblBtn"); const originalHtml = btn.innerHTML;
             btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
             
-            const modifiedOldOrigins = await autoSaveObligations(); await loadObligations(); initSortable();
+            const modifiedOldOrigins = await autoSaveObligations();
+            await loadObligations();
             
             const db = await dbPromise;
             const currentOrigin = getOblStorageKey();
@@ -3333,27 +3371,48 @@ body {
             
             const payloadsToSync = [{ token: AUTH_TOKEN, type: "obligation", monthYear: `${currentExpYear}-${currentExpMonth}`, items: currentRecord ? currentRecord.items : [] }];
 
-            for (const origin of modifiedOldOrigins) {
+            for (const origin of (modifiedOldOrigins || [])) {
                 const oldRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(origin);
                 if (oldRecord) {
-                    const [prefix, y, m] = origin.split('_');
-                    payloadsToSync.push({ token: AUTH_TOKEN, type: "obligation", monthYear: `${y}-${m}`, items: oldRecord.items });
+                    const parts = origin.split('_');
+                    if (parts.length >= 3) {
+                        payloadsToSync.push({ token: AUTH_TOKEN, type: "obligation", monthYear: `${parts[1]}-${parts[2]}`, items: oldRecord.items });
+                    }
                 }
             }
             
+            // Fast background sync with timeout (max 5 seconds per request so it never freezes)
             try {
-                for (const payload of payloadsToSync) {
-                    const response = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-                    if (!response.ok) throw new Error("Network error");
-                }
-                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Synced!`; btn.style.backgroundColor = "#10b981";
+                const syncPromises = payloadsToSync.map(payload => {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 6000);
+                    return fetch(API_URL, {
+                        method: "POST",
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    }).then(res => {
+                        clearTimeout(timeoutId);
+                        if (!res.ok) throw new Error("Sync status not ok");
+                        return res;
+                    });
+                });
+
+                await Promise.all(syncPromises);
+                hapticSuccess();
+                btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved & Synced!`;
+                btn.style.backgroundColor = "#10b981";
             } catch (error) {
-                hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
+                // Instantly confirm local save without making the user wait
+                hapticTap();
+                btn.innerHTML = `<span class="material-icons me-2">check</span> Saved Locally`;
+                btn.style.backgroundColor = "#4f46e5";
                 for (const payload of payloadsToSync) {
-                    await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
+                    try {
+                        await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
+                    } catch(e) {}
                 }
             }
-            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2500);
+            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2000);
         }
 
         async function fetchCloudExpenses(forceHardSync = false) {

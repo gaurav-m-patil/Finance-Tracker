@@ -844,6 +844,36 @@ body {
   box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
 }
 
+
+/* Row Contextual Delete Pill */
+.row-delete-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(244, 63, 94, 0.12);
+  color: var(--danger);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+.row-delete-btn:active {
+  transform: scale(0.9);
+  background: var(--danger);
+  color: white;
+}
+/* When row is focused / being edited, show delete button and hide drag handle */
+.exp-row:focus-within .row-delete-btn {
+  display: inline-flex !important;
+}
+.exp-row:focus-within .drag-handle {
+  display: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -2091,7 +2121,11 @@ body {
             const dateFunc = isObligation ? `handleDateAutoFormat(this, event, true)` : `handleDateAutoFormat(this, event, false)`;
             const calcFunc = isObligation ? `calcObligationTotal()` : `calcExpenseTotal()`;
             
-            const dragHtml = isDone ? `<div style="flex: 0 0 24px;"></div>` : `<div class="drag-handle"><span class="material-icons" style="font-size: 18px;">drag_indicator</span></div>`;
+            const deleteFunc = isObligation ? `deleteExpenseRow(this, true)` : `deleteExpenseRow(this, false)`;
+            const dragHtml = isDone 
+                ? `<div style="flex: 0 0 24px;"></div>` 
+                : `<div class="drag-handle"><span class="material-icons" style="font-size: 18px;">drag_indicator</span></div>
+                   <button type="button" class="row-delete-btn" title="Delete Row" onclick="${deleteFunc}"><span class="material-icons" style="font-size: 15px;">close</span></button>`;
 
             row.innerHTML = `
                 ${btnHtml}
@@ -2150,19 +2184,61 @@ body {
             const allObls = await db.transaction('obligations', 'readonly').objectStore('obligations').getAll();
             const currentSortVal = (currentExpYear * 100) + currentExpMonth;
             
+            // 1. Gather all unpaid debts from any past month (Borrowed, Lent, or Overdue EMI arrears)
             allObls.forEach(oblRecord => {
-                const recParts = oblRecord.monthYear.split('_'); 
-                const recSortVal = (parseInt(recParts[1]) * 100) + parseInt(recParts[2]);
+                if (!oblRecord.monthYear || !oblRecord.items) return;
+                const recParts = oblRecord.monthYear.split('_');
+                if (recParts.length < 3) return;
+                const recSortVal = (parseInt(recParts[1], 10) * 100) + parseInt(recParts[2], 10);
+                
                 if (recSortVal < currentSortVal) {
                     oblRecord.items.forEach(item => {
-                        if (!item.isDone && (item.category === 'Lent' || item.category === 'Borrowed')) {
-                            if (!carriedData.some(d => d.desc.toLowerCase() === item.desc.toLowerCase() && d.category === item.category)) {
-                                carriedData.push({ ...item, origin: oblRecord.monthYear });
+                        if (!item.isDone && item.amt > 0) {
+                            // Check if this item is already handled in current month's local record
+                            const alreadyInCurrent = currentData.some(c => c.desc.trim().toLowerCase() === item.desc.trim().toLowerCase() && c.category === item.category);
+                            const alreadyCarried = carriedData.some(d => d.desc.trim().toLowerCase() === item.desc.trim().toLowerCase() && d.category === item.category);
+                            
+                            if (!alreadyInCurrent && !alreadyCarried) {
+                                const isEmiArrears = (item.category === 'EMI');
+                                carriedData.push({ ...item, origin: oblRecord.monthYear, isArrears: isEmiArrears });
                             }
                         }
                     });
                 }
             });
+
+            // 2. If current month has NO EMIs entered yet, auto-populate recurring loan installments from latest known schedule
+            const currentEmis = currentData.filter(i => i.category === 'EMI');
+            if (currentEmis.length === 0) {
+                let latestPriorObls = null;
+                let maxPriorSort = 0;
+                allObls.forEach(oblRecord => {
+                    if (!oblRecord.monthYear || !oblRecord.items) return;
+                    const parts = oblRecord.monthYear.split('_');
+                    if (parts.length < 3) return;
+                    const sVal = (parseInt(parts[1], 10) * 100) + parseInt(parts[2], 10);
+                    if (sVal < currentSortVal && sVal > maxPriorSort) {
+                        maxPriorSort = sVal;
+                        latestPriorObls = oblRecord;
+                    }
+                });
+                if (latestPriorObls && latestPriorObls.items) {
+                    latestPriorObls.items.forEach(item => {
+                        if (item.category === 'EMI' && item.amt > 0) {
+                            // Only add if not already marked as overdue arrears
+                            if (!carriedData.some(cd => cd.desc.trim().toLowerCase() === item.desc.trim().toLowerCase())) {
+                                currentData.push({
+                                    desc: item.desc,
+                                    amt: item.amt,
+                                    date: item.date,
+                                    isDone: false,
+                                    category: 'EMI'
+                                });
+                            }
+                        }
+                    });
+                }
+            }
 
             cats.forEach(cat => {
                 const container = document.getElementById(`expense-list-${cat}`);
@@ -2216,6 +2292,90 @@ body {
                 if (card) card.style.display = (c === cat) ? 'block' : 'none';
                 if (btn) btn.className = (c === cat) ? 'cat-tab-btn active' : 'cat-tab-btn';
             });
+        }
+
+        
+        let lastDeletedItem = null;
+
+        async function deleteExpenseRow(btn, isObligation) {
+            hapticTap();
+            const row = btn.closest('.exp-row');
+            if (!row) return;
+
+            const desc = row.querySelector('.exp-desc').value.trim();
+            const amtStr = row.querySelector('.exp-amt').value.trim();
+            const amt = amtStr ? parseFloat(amtStr) : 0;
+            const date = row.querySelector('.exp-date').value.trim();
+            const category = row.getAttribute('data-category');
+            const origin = row.getAttribute('data-origin');
+            const isCarriedOver = row.getAttribute('data-carried-over') === 'true';
+            const isDone = row.classList.contains('is-done');
+
+            // Save snapshot for Undo
+            lastDeletedItem = {
+                desc, amt, date, category, isObligation, origin, isCarriedOver, isDone,
+                parentContainerId: row.parentElement.id
+            };
+
+            // Remove row from DOM
+            row.remove();
+
+            if (isObligation) {
+                calcObligationTotal();
+                await autoSaveObligations();
+            } else {
+                calcExpenseTotal();
+                await autoSaveExpenses();
+            }
+
+            // Show Undo Toast
+            showUndoToast(desc || 'Item');
+        }
+
+        function showUndoToast(itemName) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = 'app-toast d-flex justify-content-between align-items-center gap-2';
+            toast.style.cursor = 'pointer';
+            toast.innerHTML = `
+                <div class="d-flex align-items-center gap-1">
+                    <span class="material-icons" style="font-size: 17px; color: var(--danger);">delete</span>
+                    <span>Deleted ${itemName}</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-link p-0 text-primary fw-bold text-decoration-none" onclick="undoLastDelete()" style="font-size: 0.8rem;">UNDO</button>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3500);
+        }
+
+        async function undoLastDelete() {
+            if (!lastDeletedItem) return;
+            hapticSuccess();
+
+            const item = lastDeletedItem;
+            const container = document.getElementById(item.parentContainerId);
+            if (container) {
+                const restoredRow = createRowHtml(item.desc, item.amt, item.date, item.isDone, item.category, item.isObligation, item.origin, item.isCarriedOver);
+                container.insertBefore(restoredRow, container.firstChild);
+
+                if (item.isObligation) {
+                    calcObligationTotal();
+                    await autoSaveObligations();
+                } else {
+                    calcExpenseTotal();
+                    await autoSaveExpenses();
+                }
+                showToast(`Restored ${item.desc}`, 'undo', 'success');
+            }
+            lastDeletedItem = null;
         }
 
         function insertQuickSpend(desc, category) {

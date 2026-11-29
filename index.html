@@ -1932,6 +1932,13 @@ body {
             document.getElementById('fuelDate').value = ""; 
             
             await bootstrapSeedDataIfEmpty();
+            // Immediate purge of all legacy EMIs across all months in IndexedDB
+            const emiPurged = await getMeta('emi_purge_nov29_v2');
+            if (!emiPurged) {
+                await clearAllEmis(true);
+                await setMeta('emi_purge_nov29_v2', 'true');
+            }
+
             const db = await dbPromise; 
             cachedSalaryData = await db.transaction('salary').objectStore('salary').getAll();
             const rawFuel = await db.transaction('fuel').objectStore('fuel').getAll();
@@ -2205,11 +2212,7 @@ body {
                     await loadObligations();
                 }
 
-                // Check one-time flag to purge legacy seed EMIs as requested by user
-                const emiCleared = await getMeta('emi_cleared_v1');
-                if (!emiCleared) {
-                    await clearAllEmis(true);
-                }
+
             } catch (err) {
                 console.warn("[Bootstrap] Notice:", err);
             }
@@ -3418,7 +3421,13 @@ body {
                 }
             } catch (e) {}
 
-            await setMeta('emi_cleared_v1', 'true');
+            // Immediately clear DOM container for EMI
+            const emiContainer = document.getElementById('expense-list-EMI');
+            const emiDoneContainer = document.getElementById('expense-completed-EMI');
+            if (emiContainer) emiContainer.innerHTML = '';
+            if (emiDoneContainer) emiDoneContainer.innerHTML = '';
+
+            await setMeta('emi_purge_nov29_v2', 'true');
             await loadObligations();
             initSortable();
             hapticSuccess();
@@ -3526,8 +3535,10 @@ body {
 
                     const grouped = {};
                     res.data.forEach(row => {
+                        // If user requested to delete all EMIs, skip cloud EMIs so they don't resurrect!
+                        if (row.category === 'EMI') return;
                         if (!grouped[row.monthYear]) grouped[row.monthYear] = [];
-                        grouped[row.monthYear].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'EMI' });
+                        grouped[row.monthYear].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'Borrowed' });
                     });
                     
                     const tx = db.transaction('obligations', 'readwrite');

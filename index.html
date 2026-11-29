@@ -1013,12 +1013,26 @@ body {
   background: var(--danger);
   color: white;
 }
-/* When row is focused / being edited, show delete button and hide drag handle */
+/* When row is hovered or focused / being edited, show delete button */
+.exp-row:hover .row-delete-btn,
 .exp-row:focus-within .row-delete-btn {
   display: inline-flex !important;
 }
-.exp-row:focus-within .drag-handle {
-  display: none !important;
+.exp-input.exp-desc {
+  flex: 1 !important;
+  min-width: 0 !important;
+  text-overflow: ellipsis;
+}
+.exp-input.exp-desc:focus {
+  text-overflow: clip;
+}
+.exp-input.exp-amt {
+  width: 76px !important;
+  font-size: 0.85rem !important;
+}
+.exp-input.exp-date {
+  width: 62px !important;
+  font-size: 0.78rem !important;
 }
 
 </style>
@@ -1234,7 +1248,7 @@ body {
                 <!-- Category: Home Card -->
                 <div class="premium-card mb-2 p-2" id="card-cat-Home">
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
-                        <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Component</div><div style="width: 82px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 68px; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
+                        <div style="flex: 0 0 24px;"></div><div style="flex: 1;">Component</div><div style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 62px; text-align: center;">Date</div><div style="width: 20px; flex-shrink: 0;"></div>
                     </div>
                     <div id="expense-list-Home"></div>
                     <div class="mt-1 pb-1">
@@ -1248,7 +1262,7 @@ body {
                 <!-- Category: Misc Card -->
                 <div class="premium-card mb-2 p-2" id="card-cat-Misc" style="display: none;">
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
-                        <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Component</div><div style="width: 82px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 68px; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
+                        <div style="flex: 0 0 24px;"></div><div style="flex: 1;">Component</div><div style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 62px; text-align: center;">Date</div><div style="width: 20px; flex-shrink: 0;"></div>
                     </div>
                     <div id="expense-list-Misc"></div>
                     <div class="mt-1 pb-1">
@@ -1314,7 +1328,7 @@ body {
                 <!-- Category: EMI Card -->
                 <div class="premium-card mb-2 p-2" id="card-obl-EMI">
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
-                        <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Bank/Debt</div><div style="width: 82px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 68px; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
+                        <div style="flex: 0 0 24px;"></div><div style="flex: 1;">Bank/Debt</div><div style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 62px; text-align: center;">Date</div><div style="width: 20px; flex-shrink: 0;"></div>
                     </div>
                     <div id="expense-list-EMI"></div>
                     <div class="mt-1 pb-1">
@@ -1328,7 +1342,7 @@ body {
                 <!-- Category: Borrowed Card -->
                 <div class="premium-card mb-2 p-2" id="card-obl-Borrowed" style="display: none;">
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
-                        <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Person</div><div style="width: 82px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 68px; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
+                        <div style="flex: 0 0 24px;"></div><div style="flex: 1;">Person</div><div style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 62px; text-align: center;">Date</div><div style="width: 20px; flex-shrink: 0;"></div>
                     </div>
                     <div id="expense-list-Borrowed"></div>
                     <div class="mt-1 pb-1">
@@ -1342,7 +1356,7 @@ body {
                 <!-- Category: Lent Card -->
                 <div class="premium-card mb-2 p-2" id="card-obl-Lent" style="display: none;">
                     <div class="d-flex gap-2 mb-1 px-1 text-muted" style="font-size: 0.65rem; text-transform: uppercase; font-weight: 700;">
-                        <div style="flex: 0 0 24px;"></div><div style="flex: 2;">Person</div><div style="width: 82px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 68px; text-align: center;">Date</div><div style="flex: 0 0 24px;"></div>
+                        <div style="flex: 0 0 24px;"></div><div style="flex: 1;">Person</div><div style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;">Amount</div><div style="width: 62px; text-align: center;">Date</div><div style="width: 20px; flex-shrink: 0;"></div>
                     </div>
                     <div id="expense-list-Lent"></div>
                     <div class="mt-1 pb-1">
@@ -2657,10 +2671,9 @@ body {
             const calcFunc = isObligation ? `calcObligationTotal()` : `calcExpenseTotal()`;
             
             const deleteFunc = isObligation ? `deleteExpenseRow(this, true)` : `deleteExpenseRow(this, false)`;
-            const dragHtml = isDone 
-                ? `<div style="flex: 0 0 24px;"></div>` 
-                : `<div class="drag-handle"><span class="material-icons" style="font-size: 18px;">drag_indicator</span></div>
-                   <button type="button" class="row-delete-btn" title="Delete Row" onclick="${deleteFunc}"><span class="material-icons" style="font-size: 15px;">close</span></button>`;
+            const delActionHtml = `<div class="d-flex align-items-center justify-content-center" style="width: 20px; flex-shrink: 0;">
+                <button type="button" class="row-delete-btn" title="Delete Row" onclick="${deleteFunc}"><span class="material-icons" style="font-size: 14px;">close</span></button>
+            </div>`;
 
             let tenureBtnHtml = '';
             if (isObligation && category === 'EMI') {
@@ -2677,13 +2690,13 @@ body {
 
             row.innerHTML = `
                 ${btnHtml}
-                <div class="d-flex align-items-center" style="flex: 2; min-width: 0;">
+                <div class="d-flex align-items-center" style="flex: 1; min-width: 0; margin-right: 4px;">
                     ${tenureBtnHtml}
-                    <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 1; min-width: 0;" value="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
+                    <input type="text" class="exp-input exp-desc" placeholder="Item" style="flex: 1; min-width: 0; width: 100%;" value="${desc}" title="${desc}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${saveFunc}">
                 </div>
-                <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 85px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
-                <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="flex: 1.2; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}">
-                ${dragHtml}
+                <input type="number" class="exp-input exp-amt" placeholder="₹0" style="width: 76px; text-align: right; padding-right: 4px; flex-shrink: 0;" value="${amt}" onchange="${dupeFunc}; ${saveFunc}" oninput="${uncheckFunc}; ${calcFunc}; ${saveFunc}" inputmode="numeric">
+                <input type="text" class="exp-input exp-date" placeholder="DD-MMM" style="width: 62px; flex-shrink: 0; text-align: center;" value="${dateStr}" inputmode="numeric" oninput="${dateFunc}">
+                ${delActionHtml}
             `;
             return row;
         }
@@ -2706,22 +2719,87 @@ body {
                 const pendingData = catData.filter(item => !item.isDone);
                 const completedData = catData.filter(item => item.isDone);
                 
-                if (pendingData.length === 0) { 
+                const sortedPending = sortExpenseItems(pendingData);
+                const sortedCompleted = sortExpenseItems(completedData);
+
+                if (sortedPending.length === 0) { 
                     container.appendChild(createRowHtml("", "", "", false, cat, false, currentOrigin, false)); 
                 } else {
-                    pendingData.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, false, currentOrigin, false)));
-                    const last = pendingData[pendingData.length - 1];
+                    sortedPending.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, false, currentOrigin, false)));
+                    const last = sortedPending[sortedPending.length - 1];
                     if (last.desc || last.amt || last.date) container.appendChild(createRowHtml("", "", "", false, cat, false, currentOrigin, false));
                 }
 
                 let compTotal = 0;
-                completedData.forEach(item => {
+                sortedCompleted.forEach(item => {
                     compTotal += parseFloat(item.amt) || 0;
                     compContainer.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, false, currentOrigin, false));
                 });
                 document.getElementById(`done-${cat}`).innerText = Math.round(compTotal).toLocaleString("en-IN");
             });
             calcExpenseTotal();
+        }
+
+        // Helper: Sort items primarily by Date (day number) then by Description (alphabetically)
+        function sortExpenseItems(items) {
+            if (!items || !items.length) return [];
+            return [...items].sort((a, b) => {
+                const parseDay = (dStr) => {
+                    if (!dStr) return 999;
+                    const clean = String(dStr).trim();
+                    const match = clean.match(/^(\d{1,2})/);
+                    if (match) return parseInt(match[1], 10);
+                    return 998;
+                };
+                const dayA = parseDay(a.date);
+                const dayB = parseDay(b.date);
+                if (dayA !== dayB) return dayA - dayB;
+                
+                const descA = (a.desc || '').trim().toLowerCase();
+                const descB = (b.desc || '').trim().toLowerCase();
+                return descA.localeCompare(descB);
+            });
+        }
+
+        // Live re-sort of an active container in DOM without losing focus
+        function triggerLiveContainerSort(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const rows = Array.from(container.querySelectorAll('.exp-row'));
+            if (rows.length <= 1) return;
+
+            const populated = [];
+            let emptyRow = null;
+
+            rows.forEach(r => {
+                const desc = (r.querySelector('.exp-desc')?.value || '').trim();
+                const amt = (r.querySelector('.exp-amt')?.value || '').trim();
+                const date = (r.querySelector('.exp-date')?.value || '').trim();
+                if (!desc && !amt && !date) {
+                    emptyRow = r;
+                } else {
+                    populated.push(r);
+                }
+            });
+
+            populated.sort((a, b) => {
+                const parseDay = (row) => {
+                    const dStr = (row.querySelector('.exp-date')?.value || '').trim();
+                    if (!dStr) return 999;
+                    const match = dStr.match(/^(\d{1,2})/);
+                    return match ? parseInt(match[1], 10) : 998;
+                };
+                const dayA = parseDay(a);
+                const dayB = parseDay(b);
+                if (dayA !== dayB) return dayA - dayB;
+
+                const descA = (a.querySelector('.exp-desc')?.value || '').trim().toLowerCase();
+                const descB = (b.querySelector('.exp-desc')?.value || '').trim().toLowerCase();
+                return descA.localeCompare(descB);
+            });
+
+            populated.forEach(r => container.appendChild(r));
+            if (emptyRow) container.appendChild(emptyRow);
         }
 
         // Helper: Parse and advance EMI tenure in description
@@ -2865,16 +2943,20 @@ body {
                 const pendingCurrent = catCurrent.filter(item => !item.isDone);
                 const completedCurrent = catCurrent.filter(item => item.isDone);
 
-                catCarried.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, item.origin, true, !!item.isArrears)));
-                pendingCurrent.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, currentOrigin, false)));
+                const sortedCarried = sortExpenseItems(catCarried);
+                const sortedPendingCurrent = sortExpenseItems(pendingCurrent);
+                const sortedCompleted = sortExpenseItems(completedCurrent);
+
+                sortedCarried.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, item.origin, true, !!item.isArrears)));
+                sortedPendingCurrent.forEach(item => container.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, currentOrigin, false)));
                 
-                const last = pendingCurrent[pendingCurrent.length - 1];
+                const last = sortedPendingCurrent[sortedPendingCurrent.length - 1];
                 if (!last || last.desc || last.amt || last.date) {
                     container.appendChild(createRowHtml("", "", "", false, cat, true, currentOrigin, false));
                 }
 
                 let compTotal = 0;
-                completedCurrent.forEach(item => {
+                sortedCompleted.forEach(item => {
                     compTotal += parseFloat(item.amt) || 0;
                     compContainer.appendChild(createRowHtml(item.desc, item.amt, item.date, item.isDone, cat, true, currentOrigin, false));
                 });
@@ -3169,6 +3251,7 @@ body {
                 if (desc || amtStr || date) { data.push({ desc, amt, date, isDone, category }); }
             });
             const db = await dbPromise; await db.transaction('expenses', 'readwrite').objectStore('expenses').put({ monthYear: currentOrigin, items: data });
+            ['Home', 'Misc'].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
         }
         
         async function autoSaveObligations() {
@@ -3195,6 +3278,8 @@ body {
             
             const db = await dbPromise; 
             await db.transaction('obligations', 'readwrite').objectStore('obligations').put({ monthYear: currentOrigin, items: currentData });
+
+            ['EMI', 'Borrowed', 'Lent'].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
 
             for (const [origin, updatedItems] of Object.entries(carriedOverUpdates)) {
                 const oldRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(origin);

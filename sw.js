@@ -1,8 +1,10 @@
-﻿const CACHE_NAME = 'fin-center-v21';
+﻿const CACHE_NAME = 'fin-center-v22';
 const ASSETS = [
     './',
     './index.html',
-    './manifest.json'
+    './manifest.json',
+    './vendor/firebase-app-compat.js',
+    './vendor/firebase-firestore-compat.js'
 ];
 
 // Install and immediately take over
@@ -28,7 +30,7 @@ self.addEventListener('activate', event => {
 
 // Network-First Strategy (bypass HTTP cache for same-origin updates, fallback to cache offline)
 self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET' || event.request.url.includes('script.google.com')) return;
+    if (event.request.method !== 'GET' || event.request.url.includes('firestore.googleapis.com') || event.request.url.includes('firebase')) return;
 
     const isSameOrigin = event.request.url.startsWith(self.location.origin);
     const networkRequest = isSameOrigin

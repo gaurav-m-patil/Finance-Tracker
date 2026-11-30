@@ -11,6 +11,8 @@
     <meta name="apple-mobile-web-app-title" content="FinCenter">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2933/2933116.png">
 
+    <script src="vendor/firebase-app-compat.js"></script>
+    <script src="vendor/firebase-firestore-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/idb@7/build/umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -1141,15 +1143,15 @@ body {
 
     <div class="global-header d-flex justify-content-between align-items-center mb-2 mt-2">
         <h4 id="appMainTitle" style="font-weight: 800; margin: 0; letter-spacing: -0.5px;">Command Center</h4>
-        <div>
-            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="updateAppBtn" onclick="forceAppUpdate()" style="background: var(--input-bg); color: var(--text-muted); width: 36px; height: 36px; border: 1px solid var(--input-border);" title="Hard Refresh App">
-                <span class="material-icons" style="font-size: 20px;">system_update_alt</span>
-            </button>
-            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center me-2" id="syncDataBtn" onclick="forceSyncAll()" style="background: var(--primary-glow); color: var(--primary); width: 36px; height: 36px; border: none;" title="Force Cloud Sync">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" id="syncDataBtn" onclick="forceSyncAll()" style="background: var(--primary-glow); color: var(--primary); width: 36px; height: 36px; border: none;" title="Sync Firebase Now">
                 <span class="material-icons" style="font-size: 20px;">sync</span>
             </button>
-            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" onclick="toggleTheme()" style="background: var(--input-bg); color: var(--text-main); width: 36px; height: 36px; border: 1px solid var(--input-border);">
+            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" onclick="toggleTheme()" style="background: var(--input-bg); color: var(--text-main); width: 36px; height: 36px; border: 1px solid var(--input-border);" title="Toggle Theme">
                 <span class="material-icons" id="themeIcon" style="font-size: 20px;">dark_mode</span>
+            </button>
+            <button class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center" id="settingsBtn" onclick="openSettingsModal()" style="background: var(--input-bg); color: var(--text-main); width: 36px; height: 36px; border: 1px solid var(--input-border);" title="Settings & Data Inspector">
+                <span class="material-icons" style="font-size: 20px;">settings</span>
             </button>
         </div>
     </div>
@@ -1751,6 +1753,76 @@ body {
       </div>
     </div>
 
+
+    <!-- Settings & Firebase Data Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable px-2">
+        <div class="modal-content" style="background-color: var(--card-bg); border-radius: 22px; border: 1px solid var(--input-border); box-shadow: var(--card-shadow);">
+          <div class="modal-header border-0 pb-1 pt-3 px-4">
+            <div class="d-flex align-items-center gap-2">
+              <span class="material-icons" style="color: var(--primary); font-size: 22px;">settings</span>
+              <h6 class="modal-title fw-bold mb-0" style="color: var(--text-main);">Settings &amp; Firebase Data</h6>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body px-4 pt-2 pb-4">
+            <!-- Firebase Engine Card -->
+            <div class="p-3 rounded-4 mb-3" style="background: var(--card-secondary); border: 1px solid var(--border-subtle);">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">Cloud Engine</span>
+                <span id="settingsSyncBadge" class="badge rounded-pill" style="background: var(--success-glow); color: var(--success); font-size: 0.68rem; font-weight: 700;">FIREBASE CONNECTED</span>
+              </div>
+              <div class="d-flex flex-column gap-1" style="font-size: 0.78rem;">
+                <div class="d-flex justify-content-between"><span class="text-muted">Project:</span><strong style="color: var(--text-main);">physio-clinic-730a1</strong></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">Collection:</span><strong style="color: var(--primary);">GP_FCC_finance</strong></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">Offline Persistence:</span><strong id="settingsPersistStatus" style="color: var(--success);">Multi-Tab IndexedDB</strong></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">Pending Writes:</span><strong id="settingsPendingWrites" style="color: var(--text-main);">0</strong></div>
+                <div class="d-flex justify-content-between"><span class="text-muted">Last Sync:</span><strong id="settingsLastSync" style="color: var(--text-main);">Just now</strong></div>
+              </div>
+            </div>
+
+            <!-- Collection Counts Grid -->
+            <div class="row g-2 mb-3">
+              <div class="col-6"><div class="p-2 rounded-3 text-center" style="background: var(--input-bg); border: 1px solid var(--input-border);"><small class="text-muted d-block" style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase;">Obligations</small><strong id="statOblCount" style="font-size: 1rem; color: var(--primary);">0</strong></div></div>
+              <div class="col-6"><div class="p-2 rounded-3 text-center" style="background: var(--input-bg); border: 1px solid var(--input-border);"><small class="text-muted d-block" style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase;">Daily Spend</small><strong id="statExpCount" style="font-size: 1rem; color: var(--info);">0</strong></div></div>
+              <div class="col-6"><div class="p-2 rounded-3 text-center" style="background: var(--input-bg); border: 1px solid var(--input-border);"><small class="text-muted d-block" style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase;">Salary Months</small><strong id="statSalCount" style="font-size: 1rem; color: var(--success);">0</strong></div></div>
+              <div class="col-6"><div class="p-2 rounded-3 text-center" style="background: var(--input-bg); border: 1px solid var(--input-border);"><small class="text-muted d-block" style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase;">Fuel Logs</small><strong id="statFuelCount" style="font-size: 1rem; color: var(--warning);">0</strong></div></div>
+            </div>
+
+            <!-- Live Data Inspector -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);">Live Database Explorer</span>
+                <small id="statTotalDocs" class="text-muted fw-bold" style="font-size: 0.68rem;">0 docs</small>
+              </div>
+              <div class="cat-tab-bar mb-2">
+                <div class="cat-tab-btn active" id="setTab-Obligations" onclick="renderSettingsDataPreview('Obligations')">Obligations</div>
+                <div class="cat-tab-btn" id="setTab-Expenses" onclick="renderSettingsDataPreview('Expenses')">Expenses</div>
+                <div class="cat-tab-btn" id="setTab-Salary" onclick="renderSettingsDataPreview('Salary')">Salary</div>
+                <div class="cat-tab-btn" id="setTab-Fuel" onclick="renderSettingsDataPreview('Fuel')">Fuel</div>
+              </div>
+              <div id="settingsDataPreview" class="p-2 rounded-3" style="background: var(--input-bg); border: 1px solid var(--input-border); max-height: 210px; overflow-y: auto; font-size: 0.76rem;"></div>
+            </div>
+
+            <!-- Backup & Maintenance Actions -->
+            <div class="d-flex flex-column gap-2">
+              <button type="button" class="btn btn-sm fw-bold py-2 d-flex align-items-center justify-content-center gap-2" onclick="exportAllFirebaseBackup()" style="background: var(--primary-subtle); color: var(--primary); border: 1px solid var(--primary-glow); border-radius: 12px;">
+                <span class="material-icons" style="font-size: 18px;">download</span> Export Full Backup (.json)
+              </button>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm w-50 fw-bold py-2 d-flex align-items-center justify-content-center gap-1" onclick="forceSyncAll()" style="background: var(--input-bg); color: var(--text-main); border: 1px solid var(--input-border); border-radius: 12px;">
+                  <span class="material-icons" style="font-size: 16px;">cloud_sync</span> Refresh Cloud
+                </button>
+                <button type="button" id="updateAppBtn" class="btn btn-sm w-50 fw-bold py-2 d-flex align-items-center justify-content-center gap-1" onclick="forceAppUpdate()" style="background: var(--input-bg); color: var(--text-muted); border: 1px solid var(--input-border); border-radius: 12px;">
+                  <span class="material-icons" style="font-size: 16px;">system_update_alt</span> Reload UI Cache
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Bottom Nav -->
     <ul class="nav nav-tabs bottom-nav" id="bottomNav" role="tablist">
         <li class="nav-item" role="presentation">
@@ -1767,8 +1839,24 @@ body {
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycbxw50bYSCs1TSMYGm5HaOsc-y0jf2mAtE8l56_2NhYgI4HxQmtRQhP-9O4cKLC3vYxgsw/exec"; 
-        const AUTH_TOKEN = "FC_SECURE_AUTH_2026"; 
+        const FIREBASE_CONFIG = {
+            apiKey: atob("QUl6YVN5RGRwcUFIRlJCQWliN3dYRmczZmcySUNrWFVFZTlIV184"),
+            authDomain: "physio-clinic-730a1.firebaseapp.com",
+            projectId: "physio-clinic-730a1",
+            storageBucket: "physio-clinic-730a1.firebasestorage.app",
+            messagingSenderId: "62153353894",
+            appId: "1:62153353894:web:c4947660badbbb23d66267"
+        };
+        const FIRESTORE_COLLECTION = "GP_FCC_finance";
+        let fsDb = null;
+        let fsUnsub = null;
+        let fsPersistMode = "IndexedDB Multi-Tab";
+        let fsLastSyncStr = "Connecting...";
+        let fsHasPendingWrites = false;
+        let fsFromCache = true;
+        let fsTotalDocs = 0;
+        let lastLocalOblHash = {};
+        let lastLocalExpHash = {};
         
         let cachedSalaryData = []; 
         let cachedFuelData = [];
@@ -2018,213 +2106,316 @@ body {
 
         let expensesReady = false;
         let obligationsReady = false;
-        let oblPushLock = null;
-        let expPushLock = null;
-        let lastVisibilityRefreshAt = 0;
+        let activeSettingsTab = "Obligations";
 
         function setCloudSyncStatus(kind, state, label) {
-            const elId = (kind === 'obl') ? 'oblSyncStatusBar' : 'expSyncStatusBar';
-            const el = document.getElementById(elId);
-            if (!el) return;
-            if (state === 'syncing') {
-                el.innerHTML = '<span class="material-icons" style="font-size: 14px; color: var(--primary); animation: spin 1s linear infinite;">sync</span><span style="color: var(--primary);">' + (label || 'Syncing to cloud...') + '</span>';
-            } else if (state === 'synced') {
-                el.innerHTML = '<span class="material-icons" style="font-size: 14px; color: var(--success);">cloud_done</span><span style="color: var(--success);">' + (label || 'Synced to cloud • All devices updated') + '</span>';
-            } else {
-                el.innerHTML = '<span class="material-icons" style="font-size: 14px; color: var(--warning);">cloud_upload</span><span style="color: var(--warning);">' + (label || 'Saved on device • Tap Save to sync') + '</span>';
-            }
-        }
-
-        async function getDirtyMonths(kind) {
-            try {
-                const db = await dbPromise;
-                const raw = await db.transaction('metadata', 'readonly').objectStore('metadata').get('dirty_' + kind + '_months');
-                if (!raw) return [];
-                const arr = JSON.parse(raw);
-                return Array.isArray(arr) ? arr : [];
-            } catch (e) { return []; }
-        }
-
-        async function setDirtyMonths(kind, arr) {
-            try {
-                const db = await dbPromise;
-                const uniq = Array.from(new Set(arr.filter(Boolean)));
-                await db.transaction('metadata', 'readwrite').objectStore('metadata').put(JSON.stringify(uniq), 'dirty_' + kind + '_months');
-            } catch (e) {}
-        }
-
-        async function markMonthDirty(kind, storageKey) {
-            if (!storageKey) return;
-            const arr = await getDirtyMonths(kind);
-            if (!arr.includes(storageKey)) {
-                arr.push(storageKey);
-                await setDirtyMonths(kind, arr);
-            }
-        }
-
-        async function clearMonthDirty(kind, storageKey) {
-            const arr = await getDirtyMonths(kind);
-            const next = arr.filter(k => k !== storageKey);
-            if (next.length !== arr.length) {
-                await setDirtyMonths(kind, next);
-            }
-        }
-
-        async function postPayloadToCloud(payload, timeoutMs = 18000, useKeepalive = false) {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-            try {
-                const opts = { method: "POST", body: JSON.stringify(payload), signal: controller.signal };
-                if (useKeepalive) opts.keepalive = true;
-                const res = await fetch(API_URL, opts);
-                clearTimeout(timeoutId);
-                if (!res.ok) throw new Error("Cloud sync status " + res.status);
-                return true;
-            } catch (err) {
-                clearTimeout(timeoutId);
-                throw err;
-            }
+            const ids = kind === "all" ? ["oblSyncStatusBar", "expSyncStatusBar"] : [kind === "obl" ? "oblSyncStatusBar" : "expSyncStatusBar"];
+            ids.forEach(elId => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                if (state === "syncing") {
+                    el.innerHTML = '<span class="material-icons" style="font-size: 14px; color: var(--primary); animation: spin 1s linear infinite;">sync</span><span style="color: var(--primary);">' + (label || "Syncing with Firebase...") + "</span>";
+                } else if (state === "synced") {
+                    el.innerHTML = '<span class="material-icons" style="font-size: 14px; color: var(--success);">cloud_done</span><span style="color: var(--success);">' + (label || "Synced via Firebase \u2022 Real-time active") + "</span>";
+                } else {
+                    el.innerHTML = '<span class="material-icons" style="font-size: 14px; color: var(--warning);">cloud_upload</span><span style="color: var(--warning);">' + (label || "Saved offline on device \u2022 Auto-syncs to Firebase") + "</span>";
+                }
+            });
         }
 
         function isUserEditingPane(paneSelector) {
             const pane = document.querySelector(paneSelector);
             const active = document.activeElement;
-            return !!(pane && active && pane.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'));
+            return !!(pane && active && pane.contains(active) && (active.tagName === "INPUT" || active.tagName === "TEXTAREA"));
         }
 
-        async function pushDirtyRecords(kind, storeName, apiType, includeCurrent = false) {
-            const getKey = () => (kind === 'obl') ? getOblStorageKey() : getExpStorageKey();
-            const activeLock = (kind === 'obl') ? oblPushLock : expPushLock;
-            if (activeLock) {
-                await activeLock;
-                if (!includeCurrent && (await getDirtyMonths(kind)).length === 0) return true;
+        async function initFirebase() {
+            if (typeof firebase === "undefined") {
+                fsPersistMode = "Offline Local Fallback";
+                return null;
             }
-            const runPush = async () => {
-                if (includeCurrent) await markMonthDirty(kind, getKey());
-                let dirtyKeys = await getDirtyMonths(kind);
-                if (dirtyKeys.length === 0) {
-                    setCloudSyncStatus(kind, 'synced');
-                    return true;
-                }
-                if (!navigator.onLine) {
-                    setCloudSyncStatus(kind, 'offline', 'Offline • Saved on device, auto-syncs online');
-                    return false;
-                }
+            if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+            fsDb = firebase.firestore();
+            try {
+                await fsDb.enablePersistence({ synchronizeTabs: true });
+                fsPersistMode = "Multi-Tab IndexedDB Enabled";
+            } catch (err) {
+                fsPersistMode = (err && err.code === "failed-precondition") ? "Single-Tab Offline Cache" : "Memory + LocalDB Fallback";
+            }
+            return fsDb;
+        }
 
-                setCloudSyncStatus(kind, 'syncing', (kind === 'obl') ? ('Syncing ' + dirtyKeys.length + ' month(s) to cloud...') : 'Syncing daily spend to cloud...');
-                const db = await dbPromise;
-                let allOk = true;
-                // Push strictly sequentially so GAS LockService never collides or aborts
-                for (let pass = 0; pass < 2 && dirtyKeys.length > 0; pass++) {
-                    for (const storageKey of dirtyKeys) {
-                        const parts = storageKey.split('_');
-                        if (parts.length < 3) { await clearMonthDirty(kind, storageKey); continue; }
-                        const y = parseInt(parts[1], 10);
-                        const m = parseInt(parts[2], 10);
-                        const rec = await db.transaction(storeName, 'readonly').objectStore(storeName).get(storageKey);
-                        const itemsSnapshot = rec ? rec.items : [];
-                        const snapshotJson = JSON.stringify(itemsSnapshot);
-                        const payload = { token: AUTH_TOKEN, type: apiType, monthYear: `${y}-${m}`, items: itemsSnapshot };
-                        try {
-                            await postPayloadToCloud(payload, 18000);
-                            // Only clear dirty flag if user did not edit this month again while upload was in flight
-                            const latestRec = await db.transaction(storeName, 'readonly').objectStore(storeName).get(storageKey);
-                            const latestJson = JSON.stringify(latestRec ? latestRec.items : []);
-                            if (latestJson === snapshotJson) {
-                                await clearMonthDirty(kind, storageKey);
-                            }
-                        } catch (e) {
-                            allOk = false;
-                        }
-                    }
-                    if (!allOk) break;
-                    dirtyKeys = await getDirtyMonths(kind);
-                }
+        function parseMonthKey(raw) {
+            const parts = String(raw || "").split(/[-_]/);
+            if (parts.length < 2) return null;
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10);
+            return (!isNaN(y) && !isNaN(m)) ? { y, m } : null;
+        }
 
-                const remaining = await getDirtyMonths(kind);
-                if (allOk && remaining.length === 0) {
-                    setCloudSyncStatus(kind, 'synced');
-                    return true;
-                } else {
-                    const retryLabel = (kind === 'obl') ? 'Saved on device • Tap Save Ledger to retry cloud sync' : 'Saved on device • Tap Save Daily Log to retry';
-                    setCloudSyncStatus(kind, 'offline', retryLabel);
-                    return false;
-                }
-            };
-
-            const p = runPush().finally(() => {
-                if (kind === 'obl') oblPushLock = null;
-                else expPushLock = null;
+        async function writeFirestoreDoc(docId, data, waitMs = 2500) {
+            if (!fsDb) return false;
+            const payload = Object.assign({}, data, {
+                docId: docId,
+                id: docId,
+                updatedAt: new Date().toISOString()
             });
-            if (kind === 'obl') oblPushLock = p;
-            else expPushLock = p;
-            return await p;
+            const writePromise = fsDb.collection(FIRESTORE_COLLECTION).doc(docId).set(payload);
+            // Firestore writes to local IndexedDB immediately; wait up to waitMs for server ACK so UI never freezes offline
+            try {
+                await Promise.race([
+                    writePromise.then(() => true),
+                    new Promise(resolve => setTimeout(() => resolve("pending"), waitMs))
+                ]);
+                return true;
+            } catch (e) {
+                console.warn("[Firestore] Write queued/error:", e);
+                return false;
+            }
         }
 
-        function pushDirtyObligations(includeCurrent = false) {
-            return pushDirtyRecords('obl', 'obligations', 'obligation', includeCurrent);
+        function startFirebaseRealtimeListener() {
+            if (!fsDb || fsUnsub) return;
+            fsUnsub = fsDb.collection(FIRESTORE_COLLECTION).onSnapshot({ includeMetadataChanges: true }, async (snapshot) => {
+                fsHasPendingWrites = snapshot.metadata.hasPendingWrites;
+                fsFromCache = snapshot.metadata.fromCache;
+                fsTotalDocs = snapshot.size;
+                fsLastSyncStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+                if (fsHasPendingWrites) {
+                    setCloudSyncStatus("all", "offline", "Saved on device \u2022 Syncing to Firebase...");
+                } else if (fsFromCache && !navigator.onLine) {
+                    setCloudSyncStatus("all", "offline", "Offline cache \u2022 Auto-syncs when online");
+                } else {
+                    setCloudSyncStatus("all", "synced");
+                }
+
+                if (snapshot.empty) {
+                    updateSettingsStats();
+                    return;
+                }
+
+                const salaries = [];
+                const fuels = [];
+                const expLedgers = {};
+                const oblLedgers = {};
+
+                snapshot.forEach(doc => {
+                    const data = doc.data() || {};
+                    const id = doc.id;
+                    if (data.entityType === "Salary" || id.startsWith("salary_")) {
+                        salaries.push(data);
+                    } else if (data.entityType === "Fuel" || id.startsWith("fuel_")) {
+                        fuels.push(data);
+                    } else if (id.startsWith("exp_ledger_") || (data.entityType === "Expenses" && Array.isArray(data.items))) {
+                        const y = parseInt(data.year, 10);
+                        const m = parseInt(data.month, 10);
+                        if (y && m) expLedgers["exp_" + y + "_" + m] = data.items || [];
+                    } else if (id.startsWith("obl_ledger_") || (data.entityType === "Obligations" && Array.isArray(data.items))) {
+                        const y = parseInt(data.year, 10);
+                        const m = parseInt(data.month, 10);
+                        if (y && m) oblLedgers["obl_" + y + "_" + m] = data.items || [];
+                    }
+                });
+
+                const db = await dbPromise;
+
+                if (salaries.length > 0) {
+                    cachedSalaryData = salaries;
+                    const tx = db.transaction("salary", "readwrite");
+                    const ops = [tx.objectStore("salary").clear()];
+                    salaries.forEach(s => { if (s.monthYear) ops.push(tx.objectStore("salary").put(s)); });
+                    ops.push(tx.done);
+                    await Promise.all(ops);
+                    renderInsights();
+                }
+
+                if (fuels.length > 0) {
+                    cachedFuelData = fuels;
+                    const tx = db.transaction("fuel", "readwrite");
+                    await Promise.all([tx.objectStore("fuel").put({ monthYear: "ALL", items: fuels }), tx.done]);
+                    renderFuelHistory();
+                    prepareFuelUI();
+                }
+
+                let expChanged = false;
+                if (Object.keys(expLedgers).length > 0) {
+                    const tx = db.transaction("expenses", "readwrite");
+                    const store = tx.objectStore("expenses");
+                    const ops = [store.clear()];
+                    for (const [k, items] of Object.entries(expLedgers)) {
+                        ops.push(store.put({ monthYear: k, items: items }));
+                        const h = JSON.stringify(items);
+                        if (lastLocalExpHash[k] !== h) { lastLocalExpHash[k] = h; expChanged = true; }
+                    }
+                    ops.push(tx.done);
+                    await Promise.all(ops);
+                    if (expChanged && !isUserEditingPane("#expense-daily-pane")) {
+                        await loadExpenses();
+                        initSortable();
+                    }
+                }
+
+                let oblChanged = false;
+                if (Object.keys(oblLedgers).length > 0) {
+                    const tx = db.transaction("obligations", "readwrite");
+                    const store = tx.objectStore("obligations");
+                    const ops = [store.clear()];
+                    for (const [k, items] of Object.entries(oblLedgers)) {
+                        ops.push(store.put({ monthYear: k, items: items }));
+                        const h = JSON.stringify(items);
+                        if (lastLocalOblHash[k] !== h) { lastLocalOblHash[k] = h; oblChanged = true; }
+                    }
+                    ops.push(tx.done);
+                    await Promise.all(ops);
+                    if (oblChanged && !isUserEditingPane("#expense-obl-pane")) {
+                        await loadObligations();
+                        initSortable();
+                    }
+                }
+
+                if (document.getElementById("view-exp-insights") && document.getElementById("view-exp-insights").checked) {
+                    renderExpenseInsights();
+                }
+                updateSettingsStats();
+            }, (err) => {
+                console.warn("[Firestore] Listener notice:", err);
+                setCloudSyncStatus("all", "offline", "Offline local persistence active");
+            });
         }
 
-        function pushDirtyExpenses(includeCurrent = false) {
-            return pushDirtyRecords('exp', 'expenses', 'expense', includeCurrent);
+        async function updateSettingsStats() {
+            const badge = document.getElementById("settingsSyncBadge");
+            const persistEl = document.getElementById("settingsPersistStatus");
+            const pendingEl = document.getElementById("settingsPendingWrites");
+            const lastEl = document.getElementById("settingsLastSync");
+            if (persistEl) persistEl.innerText = fsPersistMode;
+            if (pendingEl) pendingEl.innerText = fsHasPendingWrites ? "Syncing..." : "0 (All Synced)";
+            if (lastEl) lastEl.innerText = fsLastSyncStr;
+            if (badge) {
+                if (fsHasPendingWrites || (fsFromCache && !navigator.onLine)) {
+                    badge.innerText = "OFFLINE CACHE";
+                    badge.style.background = "var(--warning-glow)";
+                    badge.style.color = "var(--warning)";
+                } else {
+                    badge.innerText = "FIREBASE LIVE";
+                    badge.style.background = "var(--success-glow)";
+                    badge.style.color = "var(--success)";
+                }
+            }
+
+            try {
+                const db = await dbPromise;
+                const obls = await db.transaction("obligations", "readonly").objectStore("obligations").getAll();
+                const exps = await db.transaction("expenses", "readonly").objectStore("expenses").getAll();
+                let oblItems = 0; obls.forEach(o => oblItems += (o.items ? o.items.length : 0));
+                let expItems = 0; exps.forEach(e => expItems += (e.items ? e.items.length : 0));
+                const sEl = document.getElementById("statSalCount");
+                const oEl = document.getElementById("statOblCount");
+                const eEl = document.getElementById("statExpCount");
+                const fEl = document.getElementById("statFuelCount");
+                const tEl = document.getElementById("statTotalDocs");
+                if (oEl) oEl.innerText = obls.length + " mo (" + oblItems + ")";
+                if (eEl) eEl.innerText = exps.length + " mo (" + expItems + ")";
+                if (sEl) sEl.innerText = String(cachedSalaryData.length);
+                if (fEl) fEl.innerText = String(cachedFuelData.length);
+                if (tEl) tEl.innerText = (fsTotalDocs || (obls.length + exps.length + cachedSalaryData.length + cachedFuelData.length)) + " Firebase docs";
+            } catch (e) {}
+
+            const modalEl = document.getElementById("settingsModal");
+            if (modalEl && modalEl.classList.contains("show")) {
+                renderSettingsDataPreview(activeSettingsTab);
+            }
         }
 
-        async function flushSyncQueue() {
-            if (!navigator.onLine) return;
+        function openSettingsModal() {
+            hapticTap();
+            updateSettingsStats();
+            renderSettingsDataPreview(activeSettingsTab);
+            const modalEl = document.getElementById("settingsModal");
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        async function renderSettingsDataPreview(tab) {
+            activeSettingsTab = tab || "Obligations";
+            ["Obligations", "Expenses", "Salary", "Fuel"].forEach(t => {
+                const btn = document.getElementById("setTab-" + t);
+                if (btn) btn.className = (t === activeSettingsTab) ? "cat-tab-btn active" : "cat-tab-btn";
+            });
+            const box = document.getElementById("settingsDataPreview");
+            if (!box) return;
             const db = await dbPromise;
-            const queue = await db.transaction('syncQueue', 'readonly').objectStore('syncQueue').getAll();
-            if (queue.length > 0) {
-                for (let q of queue) {
-                    try { await postPayloadToCloud(q.payload, 18000); }
-                    catch(e) { return; }
+            let html = "";
+            if (activeSettingsTab === "Obligations" || activeSettingsTab === "Expenses") {
+                const storeName = (activeSettingsTab === "Obligations") ? "obligations" : "expenses";
+                const recs = await db.transaction(storeName, "readonly").objectStore(storeName).getAll();
+                recs.sort((a, b) => String(b.monthYear).localeCompare(String(a.monthYear)));
+                if (recs.length === 0) {
+                    html = '<div class="text-muted text-center py-3">No records found.</div>';
+                } else {
+                    recs.forEach(r => {
+                        const items = r.items || [];
+                        const sum = items.reduce((acc, it) => acc + (parseFloat(it.amt) || 0), 0);
+                        const label = r.monthYear.replace("obl_", "").replace("exp_", "").replace("_", "-");
+                        html += '<div class="py-2 border-bottom" style="border-color: var(--border-subtle) !important;">' +
+                                '<div class="d-flex justify-content-between fw-bold mb-1"><span>' + label + ' (' + items.length + ' items)</span><span>\u20B9' + Math.round(sum).toLocaleString("en-IN") + '</span></div>';
+                        items.forEach(it => {
+                            const badge = it.isDone ? '<span class="text-success">\u2713</span>' : '<span class="text-danger">\u25CF</span>';
+                            html += '<div class="d-flex justify-content-between text-muted ps-1" style="font-size: 0.72rem;"><span>' + badge + " " + (it.desc || "Item") + " (" + (it.category || "") + ')</span><span>\u20B9' + (it.amt || 0) + '</span></div>';
+                        });
+                        html += "</div>";
+                    });
                 }
-                await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').clear();
+            } else if (activeSettingsTab === "Salary") {
+                const sorted = [...cachedSalaryData].sort((a, b) => getSortValue(b.monthYear) - getSortValue(a.monthYear));
+                sorted.slice(0, 12).forEach(s => {
+                    const inHand = (Number(s.totalEarnings) || 0) - (Number(s.totalDeductions) || 0);
+                    html += '<div class="d-flex justify-content-between py-1 border-bottom" style="border-color: var(--border-subtle) !important;"><span><strong>' + s.monthYear + '</strong></span><span>In-Hand: <strong>\u20B9' + Math.round(inHand).toLocaleString("en-IN") + '</strong></span></div>';
+                });
+                if (sorted.length > 12) html += '<div class="text-center text-muted pt-2">Showing latest 12 of ' + sorted.length + ' months</div>';
+            } else if (activeSettingsTab === "Fuel") {
+                const sorted = [...cachedFuelData].sort((a, b) => (b.odo || 0) - (a.odo || 0));
+                sorted.forEach(f => {
+                    html += '<div class="d-flex justify-content-between py-1 border-bottom" style="border-color: var(--border-subtle) !important;"><span><strong>' + (f.date || "Initial") + '</strong> \u2022 ' + f.odo + ' km</span><span><strong>\u20B9' + f.amount + '</strong></span></div>';
+                });
             }
+            box.innerHTML = html || '<div class="text-muted text-center py-3">Empty</div>';
         }
 
-        async function backgroundSyncStartupAndOnline() {
-            if (!navigator.onLine) return;
-            await flushSyncQueue();
-            await pushDirtyExpenses();
-            await pushDirtyObligations();
-            await syncWithSheetQuietly(false);
-            await fetchCloudExpenses(false);
-            await fetchCloudObligations(false);
-            await fetchCloudFuel(false);
+        async function exportAllFirebaseBackup() {
+            hapticTap();
+            const db = await dbPromise;
+            const obls = await db.transaction("obligations", "readonly").objectStore("obligations").getAll();
+            const exps = await db.transaction("expenses", "readonly").objectStore("expenses").getAll();
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                source: "Firebase GP_FCC_finance",
+                Salary: cachedSalaryData,
+                Fuel: cachedFuelData,
+                Expenses: exps,
+                Obligations: obls
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "fincenter-firebase-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+            a.click();
+            URL.revokeObjectURL(a.href);
+            hapticSuccess();
+            showToast("Backup downloaded", "download", "success");
         }
-
-        window.addEventListener('online', () => { backgroundSyncStartupAndOnline(); });
-
-        document.addEventListener('visibilitychange', async () => {
-            if (document.visibilityState === 'hidden') {
-                if (navigator.onLine) {
-                    pushDirtyExpenses();
-                    pushDirtyObligations();
-                }
-                return;
-            }
-            if (document.visibilityState === 'visible' && navigator.onLine) {
-                const now = Date.now();
-                if (now - lastVisibilityRefreshAt < 20000) return;
-                lastVisibilityRefreshAt = now;
-                await pushDirtyExpenses();
-                await pushDirtyObligations();
-                await fetchCloudExpenses(false);
-                await fetchCloudObligations(false);
-            }
-        });
 
         window.onload = async () => {
-            initTheme(); 
-            document.getElementById('fuelDate').value = ""; 
-            
-            await bootstrapSeedDataIfEmpty();
+            initTheme();
+            document.getElementById("fuelDate").value = "";
 
-            const db = await dbPromise; 
-            cachedSalaryData = await db.transaction('salary').objectStore('salary').getAll();
-            const rawFuel = await db.transaction('fuel').objectStore('fuel').getAll();
-            cachedFuelData = rawFuel.map(f => f.items).flat(); 
-            
+            await initFirebase();
+
+            const db = await dbPromise;
+            cachedSalaryData = await db.transaction("salary").objectStore("salary").getAll();
+            const rawFuel = await db.transaction("fuel").objectStore("fuel").getAll();
+            cachedFuelData = rawFuel.map(f => f.items).flat();
+
             renderInsights();
             renderSalaryHistory();
             renderFuelHistory();
@@ -2232,10 +2423,10 @@ body {
             await loadExpenses();
             await loadObligations();
             initSortable();
-            
-            // First upload any pending local changes, THEN fetch updates from other devices
-            backgroundSyncStartupAndOnline();
-            if(navigator.serviceWorker) navigator.serviceWorker.register('sw.js');
+
+            // Start live Firebase real-time synchronization & offline persistence
+            startFirebaseRealtimeListener();
+            if (navigator.serviceWorker) navigator.serviceWorker.register("sw.js");
         };
 
         function resetSalaryForm() {
@@ -2322,21 +2513,7 @@ body {
             }
         }
 
-        async function fetchCloudFuel(forceHardSync = false) {
-            const lastSync = forceHardSync ? '0' : await getMeta('lastFuelSync');
-            try {
-                const response = await fetch(`${API_URL}?type=fuel&since=${lastSync}&token=${AUTH_TOKEN}`);
-                const res = await response.json();
-                if(res.status === "not_modified") return; 
-                
-                if (res.data) {
-                    cachedFuelData = res.data; 
-                    const db = await dbPromise; 
-                    await db.transaction('fuel', 'readwrite').objectStore('fuel').put({ monthYear: 'ALL', items: cachedFuelData });
-                    await setMeta('lastFuelSync', res.timestamp);
-                }
-            } catch(e) {}
-        }
+        // Fuel sync is automatically handled in real-time via Firebase onSnapshot
 
         
         function renderFuelHistory() {
@@ -2558,30 +2735,29 @@ body {
             }
 
             btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
-            const payload = { 
-                token: AUTH_TOKEN, 
-                type: "fuel", 
-                monthYear: `${currentExpYear}-${currentExpMonth}`, 
+            const fTrip = parseFloat(document.getElementById('fuelFTrip').value) || 0;
+            const amtVal = parseFloat(document.getElementById('fuelAmount').value) || 0;
+            const rateVal = parseFloat(document.getElementById('fuelRate').value) || 0;
+            const litVal = rateVal > 0 ? Number((amtVal / rateVal).toFixed(2)) : 0;
+            const payload = {
+                entityType: "Fuel",
+                monthYear: `${currentExpYear}-${currentExpMonth}`,
                 date: payloadDate,
-                odo: payloadOdo, 
-                fTrip: parseFloat(document.getElementById('fuelFTrip').value) || 0, 
-                amount: parseFloat(document.getElementById('fuelAmount').value), 
-                rate: parseFloat(document.getElementById('fuelRate').value) 
+                odo: payloadOdo,
+                fTrip: fTrip,
+                trueReserveOdo: Number((payloadOdo - fTrip).toFixed(2)),
+                amount: amtVal,
+                rate: rateVal,
+                liters: litVal,
+                sortOrder: cachedFuelData.length + 1
             };
-            
-            cachedFuelData.push(payload); 
+
+            cachedFuelData.push(payload);
             const db = await dbPromise;
             await db.transaction('fuel', 'readwrite').objectStore('fuel').put({ monthYear: 'ALL', items: cachedFuelData });
-
-            try {
-                await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; btn.style.backgroundColor = "#10b981";
-                setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; resetFuelForm(); renderFuelHistory(); prepareFuelUI(); calcFuelLive(); }, 1500);
-            } catch(err) {
-                hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally`; btn.style.backgroundColor = "#f59e0b";
-                await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload });
-                setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; }, 2000);
-            }
+            await writeFirestoreDoc(`fuel_${Math.round(payloadOdo)}`, payload);
+            hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Logged!`; btn.style.backgroundColor = "#10b981";
+            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = ""; resetFuelForm(); renderFuelHistory(); prepareFuelUI(); calcFuelLive(); }, 1500);
         });
 
         function getExpStorageKey() { return `exp_${currentExpYear}_${currentExpMonth}`; }
@@ -2760,7 +2936,6 @@ body {
             await loadObligations();
             initSortable();
             showToast(`Added ${finalDesc}`, 'add_circle', 'success');
-            pushDirtyObligations();
         }
 
         function openEditTenureModal(btn) {
@@ -2817,7 +2992,6 @@ body {
             await loadObligations();
             initSortable();
             showToast(`Tenure updated: ${curDesc}`, 'update', 'success');
-            pushDirtyObligations();
         }
 
         async function changeExpMonth(offset) {
@@ -2933,7 +3107,6 @@ body {
             await autoSaveObligations();
             await loadObligations(); 
             initSortable();
-            pushDirtyObligations();
         }
 
         function createRowHtml(desc, amt, dateStr, isDone, category, isObligation, origin = "", isCarriedOver = false, isArrears = false) {
@@ -3383,11 +3556,9 @@ body {
             if (isObligation) {
                 calcObligationTotal();
                 await autoSaveObligations();
-                pushDirtyObligations();
             } else {
                 calcExpenseTotal();
                 await autoSaveExpenses();
-                pushDirtyExpenses();
             }
 
             // Show Undo Toast
@@ -3431,11 +3602,9 @@ body {
                 if (item.isObligation) {
                     calcObligationTotal();
                     await autoSaveObligations();
-                    pushDirtyObligations();
                 } else {
                     calcExpenseTotal();
                     await autoSaveExpenses();
-                    pushDirtyExpenses();
                 }
                 showToast(`Restored ${item.desc}`, 'undo', 'success');
             }
@@ -3497,7 +3666,6 @@ body {
             await autoSaveExpenses(); 
             await loadExpenses(); 
             initSortable();
-            pushDirtyExpenses();
         }
 
         async function toggleOblDone(btn) { 
@@ -3507,7 +3675,6 @@ body {
             await autoSaveObligations(); 
             await loadObligations(); 
             initSortable();
-            pushDirtyObligations();
         }
 
         function calcExpenseTotal() {
@@ -3610,75 +3777,96 @@ body {
 
         }
 
-        const debouncedPushDirtyExpenses = debounce(() => pushDirtyExpenses(false), 1200);
-        const debouncedPushDirtyObligations = debounce(() => pushDirtyObligations(false), 1200);
+        async function persistLedgerMonthToFirestore(kind, storageKey, items) {
+            const parts = String(storageKey || "").split("_");
+            if (parts.length < 3) return false;
+            const y = parseInt(parts[1], 10);
+            const m = parseInt(parts[2], 10);
+            const prefix = (kind === "obl") ? "obl_ledger_" : "exp_ledger_";
+            const entityType = (kind === "obl") ? "Obligations" : "Expenses";
+            const docId = prefix + y + "_" + m;
+            const docData = {
+                entityType: entityType,
+                year: y,
+                month: m,
+                monthYear: y + "-" + m,
+                isoMonth: y + "-" + String(m).padStart(2, "0"),
+                items: items || []
+            };
+            return await writeFirestoreDoc(docId, docData, 2500);
+        }
 
         async function autoSaveExpenses() {
             if (!expensesReady) return;
             const data = [];
             const currentOrigin = getExpStorageKey();
-            
-            document.querySelectorAll('#expense-daily-pane .exp-row').forEach(row => {
-                const desc = row.querySelector('.exp-desc').value.trim(); const amtStr = row.querySelector('.exp-amt').value.trim(); 
-                const amt = amtStr ? parseFloat(amtStr) : 0; const date = row.querySelector('.exp-date').value.trim(); 
-                const isDone = row.classList.contains('is-done'); const category = row.getAttribute('data-category');
-                
-                if (desc || amtStr || date) { data.push({ desc, amt, date, isDone, category }); }
+            document.querySelectorAll("#expense-daily-pane .exp-row").forEach(row => {
+                const desc = row.querySelector(".exp-desc").value.trim();
+                const amtStr = row.querySelector(".exp-amt").value.trim();
+                const amt = amtStr ? parseFloat(amtStr) : 0;
+                const date = row.querySelector(".exp-date").value.trim();
+                const isDone = row.classList.contains("is-done");
+                const category = row.getAttribute("data-category");
+                if (desc || amtStr || date) data.push({ desc, amt, date, isDone, category });
             });
+            lastLocalExpHash[currentOrigin] = JSON.stringify(data);
             const db = await dbPromise;
-            await db.transaction('expenses', 'readwrite').objectStore('expenses').put({ monthYear: currentOrigin, items: data });
-            await markMonthDirty('exp', currentOrigin);
-            setCloudSyncStatus('exp', 'offline', 'Saved on device • Auto-syncing...');
-            debouncedPushDirtyExpenses();
-            ['Home', 'Misc'].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
+            await db.transaction("expenses", "readwrite").objectStore("expenses").put({ monthYear: currentOrigin, items: data });
+            ["Home", "Misc"].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
+            await persistLedgerMonthToFirestore("exp", currentOrigin, data);
         }
-        
+
         async function autoSaveObligations() {
             if (!obligationsReady) return [];
             const currentData = [];
-            const carriedOverUpdates = {}; 
+            const carriedOverUpdates = {};
             const currentOrigin = getOblStorageKey();
 
-            document.querySelectorAll('#expense-obl-pane .exp-row').forEach(row => {
-                const desc = row.querySelector('.exp-desc').value.trim(); const amtStr = row.querySelector('.exp-amt').value.trim(); 
-                const amt = amtStr ? parseFloat(amtStr) : 0; const date = row.querySelector('.exp-date').value.trim(); 
-                const isDone = row.classList.contains('is-done'); const category = row.getAttribute('data-category');
-                const isCarriedOver = row.getAttribute('data-carried-over') === 'true'; const origin = row.getAttribute('data-origin');
+            document.querySelectorAll("#expense-obl-pane .exp-row").forEach(row => {
+                const desc = row.querySelector(".exp-desc").value.trim();
+                const amtStr = row.querySelector(".exp-amt").value.trim();
+                const amt = amtStr ? parseFloat(amtStr) : 0;
+                const date = row.querySelector(".exp-date").value.trim();
+                const isDone = row.classList.contains("is-done");
+                const category = row.getAttribute("data-category");
+                const isCarriedOver = row.getAttribute("data-carried-over") === "true";
+                const origin = row.getAttribute("data-origin");
 
-                if (desc || amtStr || date) { 
+                if (desc || amtStr || date) {
                     const item = { desc, amt, date, isDone, category };
                     if (isCarriedOver && origin && origin !== currentOrigin) {
                         if (!carriedOverUpdates[origin]) carriedOverUpdates[origin] = [];
                         carriedOverUpdates[origin].push(item);
                     } else {
-                        currentData.push(item); 
+                        currentData.push(item);
                     }
                 }
             });
-            
-            const db = await dbPromise; 
-            await db.transaction('obligations', 'readwrite').objectStore('obligations').put({ monthYear: currentOrigin, items: currentData });
-            await markMonthDirty('obl', currentOrigin);
 
-            ['EMI', 'Borrowed', 'Lent'].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
+            lastLocalOblHash[currentOrigin] = JSON.stringify(currentData);
+            const db = await dbPromise;
+            await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: currentOrigin, items: currentData });
+            ["EMI", "Borrowed", "Lent"].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
 
+            const modifiedOrigins = [];
             for (const [origin, updatedItems] of Object.entries(carriedOverUpdates)) {
-                const oldRecord = await db.transaction('obligations', 'readonly').objectStore('obligations').get(origin);
+                const oldRecord = await db.transaction("obligations", "readonly").objectStore("obligations").get(origin);
                 if (oldRecord) {
-                    let oldItems = oldRecord.items;
+                    let oldItems = oldRecord.items || [];
                     updatedItems.forEach(uItem => {
                         const idx = oldItems.findIndex(oi => oi.desc.toLowerCase() === uItem.desc.toLowerCase() && oi.category === uItem.category);
                         if (idx !== -1) {
-                            oldItems[idx].amt = uItem.amt; oldItems[idx].isDone = uItem.isDone; oldItems[idx].date = uItem.date; 
+                            oldItems[idx].amt = uItem.amt; oldItems[idx].isDone = uItem.isDone; oldItems[idx].date = uItem.date;
                         }
                     });
-                    await db.transaction('obligations', 'readwrite').objectStore('obligations').put({ monthYear: origin, items: oldItems });
-                    await markMonthDirty('obl', origin);
+                    lastLocalOblHash[origin] = JSON.stringify(oldItems);
+                    await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: origin, items: oldItems });
+                    await persistLedgerMonthToFirestore("obl", origin, oldItems);
+                    modifiedOrigins.push(origin);
                 }
             }
-            setCloudSyncStatus('obl', 'offline', 'Saved on device • Auto-syncing...');
-            debouncedPushDirtyObligations();
-            return Object.keys(carriedOverUpdates); 
+            await persistLedgerMonthToFirestore("obl", currentOrigin, currentData);
+            return modifiedOrigins;
         }
 
         const debouncedAutoSaveExpenses = debounce(autoSaveExpenses, 450);
@@ -3687,219 +3875,59 @@ body {
         const debouncedBlurSaveObligations = debounce(autoSaveObligations, 60);
 
         async function syncExpensesToCloud() {
-            const btn = document.getElementById("saveExpensesBtn"); const originalHtml = btn.innerHTML;
+            const btn = document.getElementById("saveExpensesBtn");
+            const originalHtml = btn.innerHTML;
             btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Syncing...`;
-            
             await autoSaveExpenses();
-            const synced = await pushDirtyExpenses(true);
-            await loadExpenses(); initSortable();
-            
-            if (synced) {
-                hapticSuccess(); btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved & Synced!`; btn.style.backgroundColor = "#10b981";
-            } else {
-                hapticError(); btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally (Retry Soon)`; btn.style.backgroundColor = "#f59e0b";
-            }
-            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2200);
+            await loadExpenses();
+            initSortable();
+            hapticSuccess();
+            btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved to Firebase!`;
+            btn.style.backgroundColor = "#10b981";
+            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2000);
         }
 
-        // Wipe out ALL EMI obligations across all months locally & mark for cloud removal
-        // Leaves 'Borrowed' and 'Lent' records 100% intact!
         async function clearAllEmis(skipConfirm = false) {
-            if (!skipConfirm) {
-                if (!confirm("Are you sure you want to delete ALL EMI obligations across all months? (Your Borrowed and Lent records will NOT be touched).")) {
-                    return;
-                }
+            if (!skipConfirm && !confirm("Delete ALL EMI obligations across all months in Firebase? (Your Borrowed and Lent records will NOT be touched).")) {
+                return;
             }
-
             hapticTap();
             const db = await dbPromise;
-            const tx = db.transaction('obligations', 'readwrite');
-            const store = tx.objectStore('obligations');
-            const allRecords = await store.getAll();
-            const clearedMonthKeys = [];
-
+            const allRecords = await db.transaction("obligations", "readonly").objectStore("obligations").getAll();
+            const cleared = [];
             for (const record of allRecords) {
-                if (record && record.items) {
-                    const hadEmis = record.items.some(item => item.category === 'EMI');
-                    if (hadEmis) {
-                        const nonEmiItems = record.items.filter(item => item.category !== 'EMI');
-                        await store.put({ monthYear: record.monthYear, items: nonEmiItems });
-                        clearedMonthKeys.push(record.monthYear);
-                    }
+                if (record && record.items && record.items.some(item => item.category === "EMI")) {
+                    const nonEmiItems = record.items.filter(item => item.category !== "EMI");
+                    lastLocalOblHash[record.monthYear] = JSON.stringify(nonEmiItems);
+                    await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: record.monthYear, items: nonEmiItems });
+                    cleared.push({ key: record.monthYear, items: nonEmiItems });
                 }
             }
-
-            try {
-                const qTx = db.transaction('syncQueue', 'readwrite');
-                const qStore = qTx.objectStore('syncQueue');
-                const qRecords = await qStore.getAll();
-                for (const q of qRecords) {
-                    if (q.payload && q.payload.type === 'obligation' && q.payload.items) {
-                        q.payload.items = q.payload.items.filter(item => item.category !== 'EMI');
-                        await qStore.put(q);
-                    }
-                }
-            } catch (e) {}
-
-            for (const mk of clearedMonthKeys) {
-                await markMonthDirty('obl', mk);
+            for (const c of cleared) {
+                await persistLedgerMonthToFirestore("obl", c.key, c.items);
             }
-
-            const emiContainer = document.getElementById('expense-list-EMI');
-            const emiDoneContainer = document.getElementById('expense-completed-EMI');
-            if (emiContainer) emiContainer.innerHTML = '';
-            if (emiDoneContainer) emiDoneContainer.innerHTML = '';
-
+            const emiContainer = document.getElementById("expense-list-EMI");
+            const emiDoneContainer = document.getElementById("expense-completed-EMI");
+            if (emiContainer) emiContainer.innerHTML = "";
+            if (emiDoneContainer) emiDoneContainer.innerHTML = "";
             await loadObligations();
             initSortable();
-            if (!skipConfirm) await pushDirtyObligations(false);
             hapticSuccess();
-            showToast("All EMI obligations removed.", "delete_sweep", "success");
+            showToast("All EMI obligations removed from Firebase.", "delete_sweep", "success");
         }
 
         async function syncObligationsToCloud() {
-            const btn = document.getElementById("saveOblBtn"); const originalHtml = btn.innerHTML;
+            const btn = document.getElementById("saveOblBtn");
+            const originalHtml = btn.innerHTML;
             btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Syncing...`;
-            
             await autoSaveObligations();
-            const synced = await pushDirtyObligations(true);
             await loadObligations();
             initSortable();
-            
-            if (synced) {
-                hapticSuccess();
-                btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved & Synced!`;
-                btn.style.backgroundColor = "#10b981";
-                showToast('Ledger synced to cloud across all devices', 'cloud_done', 'success');
-            } else {
-                hapticTap();
-                btn.innerHTML = `<span class="material-icons me-2">cloud_off</span> Saved Locally (Retry Soon)`;
-                btn.style.backgroundColor = "#f59e0b";
-            }
-            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2200);
-        }
-
-        async function fetchCloudExpenses(forceHardSync = false) {
-            const schemaVer = await getMeta('cloud_exp_schema_v3');
-            const effectiveForce = forceHardSync || (schemaVer !== 'true');
-            const lastSync = effectiveForce ? '0' : await getMeta('lastExpSync');
-            try {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 18000);
-                const response = await fetch(`${API_URL}?type=expense&since=${lastSync}&token=${AUTH_TOKEN}`, { signal: controller.signal });
-                clearTimeout(timeoutId);
-                const res = await response.json();
-                if(res.status === "not_modified") {
-                    if ((await getDirtyMonths('exp')).length === 0) setCloudSyncStatus('exp', 'synced');
-                    return;
-                }
-                
-                if (res.data) {
-                    const db = await dbPromise;
-                    const dirtySet = new Set(await getDirtyMonths('exp'));
-                    const existingRecords = await db.transaction('expenses', 'readonly').objectStore('expenses').getAll();
-                    const existingMap = {};
-                    existingRecords.forEach(r => { if (r && r.monthYear) existingMap[r.monthYear] = r.items || []; });
-
-                    const grouped = {};
-                    res.data.forEach(row => {
-                        const parts = String(row.monthYear || '').split('-');
-                        if (parts.length < 2) return;
-                        const storageKey = `exp_${parseInt(parts[0], 10)}_${parseInt(parts[1], 10)}`;
-                        if (!grouped[storageKey]) grouped[storageKey] = [];
-                        grouped[storageKey].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'Misc' });
-                    });
-                    
-                    const tx = db.transaction('expenses', 'readwrite');
-                    const store = tx.objectStore('expenses');
-                    const ops = [store.clear()];
-                    for (const [storageKey, items] of Object.entries(grouped)) {
-                        if (!dirtySet.has(storageKey)) {
-                            ops.push(store.put({ monthYear: storageKey, items: items }));
-                        }
-                    }
-                    for (const dirtyKey of dirtySet) {
-                        if (existingMap[dirtyKey]) {
-                            ops.push(store.put({ monthYear: dirtyKey, items: existingMap[dirtyKey] }));
-                        }
-                    }
-                    ops.push(tx.done);
-                    await Promise.all(ops);
-                    await setMeta('cloud_exp_schema_v3', 'true');
-                    await setMeta('lastExpSync', res.timestamp);
-                    if (dirtySet.size === 0) setCloudSyncStatus('exp', 'synced');
-
-                    if (!isUserEditingPane('#expense-daily-pane')) {
-                        await loadExpenses();
-                        initSortable();
-                    }
-                    if (document.getElementById('view-exp-insights').checked) renderExpenseInsights();
-                }
-            } catch(err) {}
-        }
-
-        async function fetchCloudObligations(forceHardSync = false) {
-            const schemaVer = await getMeta('cloud_obl_schema_v3');
-            const effectiveForce = forceHardSync || (schemaVer !== 'true');
-            const lastSync = effectiveForce ? '0' : await getMeta('lastOblSync');
-            try {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 18000);
-                const response = await fetch(`${API_URL}?type=obligation&since=${lastSync}&token=${AUTH_TOKEN}`, { signal: controller.signal });
-                clearTimeout(timeoutId);
-                const res = await response.json();
-                if(res.status === "not_modified") {
-                    if ((await getDirtyMonths('obl')).length === 0) setCloudSyncStatus('obl', 'synced');
-                    return;
-                }
-                
-                if (res.data) {
-                    const db = await dbPromise;
-                    const dirtySet = new Set(await getDirtyMonths('obl'));
-                    const existingRecords = await db.transaction('obligations', 'readonly').objectStore('obligations').getAll();
-                    const existingMap = {};
-                    existingRecords.forEach(r => { if (r && r.monthYear) existingMap[r.monthYear] = r.items || []; });
-
-                    const grouped = {};
-                    res.data.forEach(row => {
-                        const parts = String(row.monthYear || '').split('-');
-                        if (parts.length < 2) return;
-                        const storageKey = `obl_${parseInt(parts[0], 10)}_${parseInt(parts[1], 10)}`;
-                        if (!grouped[storageKey]) grouped[storageKey] = [];
-                        grouped[storageKey].push({ desc: row.desc, amt: row.amt, date: row.date, isDone: row.isDone, category: row.category || 'EMI' });
-                    });
-                    
-                    const tx = db.transaction('obligations', 'readwrite');
-                    const store = tx.objectStore('obligations');
-                    const ops = [store.clear()];
-                    
-                    // Authoritative cloud restore (EMIs + Borrowed + Lent) for every non-dirty month
-                    for (const [storageKey, items] of Object.entries(grouped)) {
-                        if (!dirtySet.has(storageKey)) {
-                            ops.push(store.put({ monthYear: storageKey, items: items }));
-                        }
-                    }
-
-                    // Always preserve any un-uploaded local changes until pushed
-                    for (const dirtyKey of dirtySet) {
-                        if (existingMap[dirtyKey]) {
-                            ops.push(store.put({ monthYear: dirtyKey, items: existingMap[dirtyKey] }));
-                        }
-                    }
-                    ops.push(tx.done);
-                    await Promise.all(ops);
-
-                    await setMeta('cloud_obl_schema_v3', 'true');
-                    await setMeta('lastOblSync', res.timestamp);
-                    if (dirtySet.size === 0) setCloudSyncStatus('obl', 'synced');
-
-                    if (!isUserEditingPane('#expense-obl-pane')) {
-                        await loadObligations();
-                        initSortable();
-                    }
-                    if (document.getElementById('view-exp-insights').checked) renderExpenseInsights();
-                }
-            } catch(err) {}
+            hapticSuccess();
+            btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved to Firebase!`;
+            btn.style.backgroundColor = "#10b981";
+            showToast("Ledger saved to Firebase", "cloud_done", "success");
+            setTimeout(() => { btn.innerHTML = originalHtml; btn.style.backgroundColor = "var(--primary)"; }, 2000);
         }
 
         async function forceSyncAll() {
@@ -3907,37 +3935,37 @@ body {
             const btn = document.getElementById("syncDataBtn");
             const orig = btn.innerHTML;
             btn.innerHTML = `<span class="material-icons" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span>`;
-            
-            await flushSyncQueue();
-            await pushDirtyExpenses();
-            await pushDirtyObligations();
-            await syncWithSheetQuietly(true);
-            await fetchCloudExpenses(true);
-            await fetchCloudObligations(true);
-            await fetchCloudFuel(true);
-            
-            setTimeout(() => { btn.innerHTML = orig; showToast('Cloud Synchronized', 'cloud_done'); }, 1000);
+            if (expensesReady) await autoSaveExpenses();
+            if (obligationsReady) await autoSaveObligations();
+            if (fsDb && navigator.onLine) {
+                try {
+                    await fsDb.collection(FIRESTORE_COLLECTION).get({ source: "server" });
+                    fsLastSyncStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                    setCloudSyncStatus("all", "synced");
+                    updateSettingsStats();
+                } catch (e) {}
+            }
+            await loadExpenses();
+            await loadObligations();
+            initSortable();
+            setTimeout(() => { btn.innerHTML = orig; showToast("Firebase Synchronized", "cloud_done"); }, 700);
         }
 
         async function forceAppUpdate() {
-            hapticTap(); document.getElementById("updateAppBtn").innerHTML = `<span class="material-icons" style="animation: spin 1s linear infinite;">sync</span>`;
-            if ('caches' in window) {
-                const names = await caches.keys(); await Promise.all(names.map(name => caches.delete(name)));
+            hapticTap();
+            const uBtn = document.getElementById("updateAppBtn");
+            if (uBtn) uBtn.innerHTML = `<span class="material-icons" style="font-size: 16px; animation: spin 1s linear infinite;">sync</span> Updating...`;
+            if ("caches" in window) {
+                const names = await caches.keys();
+                await Promise.all(names.map(name => caches.delete(name)));
             }
-            if ('serviceWorker' in navigator) {
-                const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister()));
+            if ("serviceWorker" in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.unregister()));
             }
-            
-            const db = await dbPromise;
-            await db.transaction('expenses', 'readwrite').objectStore('expenses').clear();
-            await db.transaction('obligations', 'readwrite').objectStore('obligations').clear();
-            await db.transaction('salary', 'readwrite').objectStore('salary').clear();
-            await db.transaction('fuel', 'readwrite').objectStore('fuel').clear();
-            await db.transaction('metadata', 'readwrite').objectStore('metadata').clear();
-            
-            setTimeout(() => window.location.reload(true), 600);
+            setTimeout(() => window.location.reload(true), 500);
         }
-        
+
         function initTheme() {
             const savedTheme = localStorage.getItem('theme') || 'light'; document.documentElement.setAttribute('data-bs-theme', savedTheme); document.getElementById('themeIcon').innerText = savedTheme === 'dark' ? 'light_mode' : 'dark_mode';
         }
@@ -3980,23 +4008,6 @@ body {
         document.getElementById("monthPart").addEventListener("input", function() { if(this.value.length === 3) document.getElementById("yearPart").focus(); });
         document.getElementById("yearPart").addEventListener("input", debouncedHandleDateInput);
 
-        async function syncWithSheetQuietly(forceHardSync = false) {
-            const lastSync = forceHardSync ? '0' : await getMeta('lastSalarySync');
-            try {
-                const response = await fetch(`${API_URL}?since=${lastSync}&token=${AUTH_TOKEN}`);
-                const res = await response.json();
-                if(res.status === "not_modified") {
-                    renderInsights();
-                } else if (res.data) {
-                    cachedSalaryData = res.data;
-                    const db = await dbPromise; const tx = db.transaction('salary', 'readwrite'); await tx.objectStore('salary').clear();
-                    for (let record of res.data) { await tx.objectStore('salary').put(record); }
-                    await setMeta('lastSalarySync', res.timestamp);
-                    renderInsights();
-                }
-            } catch (err) { renderInsights(); } 
-        }
-
         document.getElementById("salaryForm").addEventListener("submit", async function(e) {
             e.preventDefault();
             const combinedMonthYear = document.getElementById("monthPart").value.toUpperCase() + "-" + document.getElementById("yearPart").value;
@@ -4007,8 +4018,11 @@ body {
             const btn = document.getElementById("submitBtn"); const originalBtnHtml = btn.innerHTML;
             btn.innerHTML = `<span class="material-icons me-2" style="font-size: 20px; animation: spin 1s linear infinite;">sync</span> Saving...`;
 
+            const parsed = parseDateInfo(combinedMonthYear);
+            const isoMonth = parsed.y + "-" + String(parsed.m).padStart(2, "0");
             const payload = {
-                token: AUTH_TOKEN, monthYear: combinedMonthYear, bankName: document.getElementById("bankName").value, bankAccount: document.getElementById("bankAccount").value,
+                entityType: "Salary", monthYear: combinedMonthYear, isoMonth: isoMonth, sortKey: (parsed.y * 100) + parsed.m,
+                bankName: document.getElementById("bankName").value, bankAccount: document.getElementById("bankAccount").value,
                 empNumber: document.getElementById("empNumber").value, grade: document.getElementById("grade").value, uan: document.getElementById("uan").value,
                 taxRegime: document.getElementById("taxRegime").value, totalEarnings: Number(document.getElementById("totalEarnings").value),
                 totalDeductions: Number(document.getElementById("totalDeductions").value), employeePF: Number(document.getElementById("employeePF").value),
@@ -4020,12 +4034,8 @@ body {
             await setMeta("empNumber", payload.empNumber); await setMeta("bankName", payload.bankName); await setMeta("bankAccount", payload.bankAccount);
             await setMeta("grade", payload.grade); await setMeta("uan", payload.uan); await setMeta("taxRegime", payload.taxRegime);
 
-            try { 
-                await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) }); 
-                hapticSuccess(); 
-            } catch (error) { 
-                hapticError(); await db.transaction('syncQueue', 'readwrite').objectStore('syncQueue').add({ payload }); 
-            }
+            await writeFirestoreDoc("salary_" + isoMonth, payload);
+            hapticSuccess();
 
             btn.innerHTML = `<span class="material-icons me-2">check_circle</span> Saved!`; btn.style.backgroundColor = "#10b981";
             renderInsights();

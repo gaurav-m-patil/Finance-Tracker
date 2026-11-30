@@ -1047,10 +1047,15 @@ body {
   font-size: 0.72rem !important;
 }
 .tenure-pill-btn {
-  padding: 1px 5px !important;
+  padding: 1px 2px !important;
   font-size: 0.64rem !important;
   border-radius: 6px !important;
   margin-right: 3px !important;
+  width: 38px !important;
+  min-width: 38px !important;
+  justify-content: center !important;
+  text-align: center !important;
+  flex-shrink: 0;
 }
 .row-tenure-empty {
   display: none !important;
@@ -2161,6 +2166,10 @@ body {
                 updatedAt: new Date().toISOString()
             });
             const writePromise = fsDb.collection(FIRESTORE_COLLECTION).doc(docId).set(payload);
+            if (waitMs <= 0) {
+                writePromise.catch(e => console.warn("[Firestore] Write queued/error:", e));
+                return true;
+            }
             // Firestore writes to local IndexedDB immediately; wait up to waitMs for server ACK so UI never freezes offline
             try {
                 await Promise.race([
@@ -2809,8 +2818,9 @@ body {
 
         async function selectPickerMonth(year, month) {
             hapticTap();
-            if (expensesReady) await autoSaveExpenses();
-            if (obligationsReady) await autoSaveObligations();
+            const prevAutoSaveExp = expensesReady ? autoSaveExpenses() : Promise.resolve();
+            const prevAutoSaveObl = obligationsReady ? autoSaveObligations() : Promise.resolve();
+            await Promise.all([prevAutoSaveExp, prevAutoSaveObl]);
             currentExpYear = year;
             currentExpMonth = month;
             
@@ -2819,8 +2829,7 @@ body {
             if (inst) inst.hide();
 
             document.getElementById('expMonthLabel').innerText = `${monthNames[currentExpMonth - 1]} ${currentExpYear}`;
-            await loadExpenses();
-            await loadObligations();
+            await Promise.all([loadExpenses(), loadObligations()]);
             initSortable();
             if (document.getElementById('view-exp-insights').checked) renderExpenseInsights();
         }
@@ -2996,15 +3005,15 @@ body {
 
         async function changeExpMonth(offset) {
             hapticTap();
-            if (expensesReady) await autoSaveExpenses();
-            if (obligationsReady) await autoSaveObligations();
+            const prevAutoSaveExp = expensesReady ? autoSaveExpenses() : Promise.resolve();
+            const prevAutoSaveObl = obligationsReady ? autoSaveObligations() : Promise.resolve();
+            await Promise.all([prevAutoSaveExp, prevAutoSaveObl]);
             currentExpMonth += offset;
             if (currentExpMonth > 12) { currentExpMonth = 1; currentExpYear++; } else if (currentExpMonth < 1) { currentExpMonth = 12; currentExpYear--; }
             
             document.getElementById('expMonthLabel').innerText = `${monthNames[currentExpMonth - 1]} ${currentExpYear}`;
             
-            await loadExpenses();
-            await loadObligations();
+            await Promise.all([loadExpenses(), loadObligations()]);
             initSortable();
             if(document.getElementById('view-exp-insights').checked) renderExpenseInsights();
         }
@@ -3777,7 +3786,7 @@ body {
 
         }
 
-        async function persistLedgerMonthToFirestore(kind, storageKey, items) {
+        async function persistLedgerMonthToFirestore(kind, storageKey, items, waitMs = 0) {
             const parts = String(storageKey || "").split("_");
             if (parts.length < 3) return false;
             const y = parseInt(parts[1], 10);
@@ -3793,7 +3802,7 @@ body {
                 isoMonth: y + "-" + String(m).padStart(2, "0"),
                 items: items || []
             };
-            return await writeFirestoreDoc(docId, docData, 2500);
+            return await writeFirestoreDoc(docId, docData, waitMs);
         }
 
         async function autoSaveExpenses() {
@@ -3809,11 +3818,13 @@ body {
                 const category = row.getAttribute("data-category");
                 if (desc || amtStr || date) data.push({ desc, amt, date, isDone, category });
             });
-            lastLocalExpHash[currentOrigin] = JSON.stringify(data);
+            const newHash = JSON.stringify(data);
+            if (lastLocalExpHash[currentOrigin] === newHash) return;
+            lastLocalExpHash[currentOrigin] = newHash;
             const db = await dbPromise;
             await db.transaction("expenses", "readwrite").objectStore("expenses").put({ monthYear: currentOrigin, items: data });
             ["Home", "Misc"].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
-            await persistLedgerMonthToFirestore("exp", currentOrigin, data);
+            await persistLedgerMonthToFirestore("exp", currentOrigin, data, 0);
         }
 
         async function autoSaveObligations() {
@@ -3843,29 +3854,42 @@ body {
                 }
             });
 
-            lastLocalOblHash[currentOrigin] = JSON.stringify(currentData);
+            const newHash = JSON.stringify(currentData);
+            const currentChanged = (lastLocalOblHash[currentOrigin] !== newHash);
+            const hasCarriedUpdates = Object.keys(carriedOverUpdates).length > 0;
+            if (!currentChanged && !hasCarriedUpdates) return [];
+
             const db = await dbPromise;
-            await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: currentOrigin, items: currentData });
-            ["EMI", "Borrowed", "Lent"].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
+            if (currentChanged) {
+                lastLocalOblHash[currentOrigin] = newHash;
+                await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: currentOrigin, items: currentData });
+                ["EMI", "Borrowed", "Lent"].forEach(cat => triggerLiveContainerSort(`expense-list-${cat}`));
+            }
 
             const modifiedOrigins = [];
             for (const [origin, updatedItems] of Object.entries(carriedOverUpdates)) {
                 const oldRecord = await db.transaction("obligations", "readonly").objectStore("obligations").get(origin);
                 if (oldRecord) {
-                    let oldItems = oldRecord.items || [];
+                    const oldItems = oldRecord.items || [];
+                    const prevHash = lastLocalOblHash[origin] || JSON.stringify(oldItems);
                     updatedItems.forEach(uItem => {
                         const idx = oldItems.findIndex(oi => oi.desc.toLowerCase() === uItem.desc.toLowerCase() && oi.category === uItem.category);
                         if (idx !== -1) {
                             oldItems[idx].amt = uItem.amt; oldItems[idx].isDone = uItem.isDone; oldItems[idx].date = uItem.date;
                         }
                     });
-                    lastLocalOblHash[origin] = JSON.stringify(oldItems);
-                    await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: origin, items: oldItems });
-                    await persistLedgerMonthToFirestore("obl", origin, oldItems);
-                    modifiedOrigins.push(origin);
+                    const updatedHash = JSON.stringify(oldItems);
+                    if (updatedHash !== prevHash) {
+                        lastLocalOblHash[origin] = updatedHash;
+                        await db.transaction("obligations", "readwrite").objectStore("obligations").put({ monthYear: origin, items: oldItems });
+                        await persistLedgerMonthToFirestore("obl", origin, oldItems, 0);
+                        modifiedOrigins.push(origin);
+                    }
                 }
             }
-            await persistLedgerMonthToFirestore("obl", currentOrigin, currentData);
+            if (currentChanged) {
+                await persistLedgerMonthToFirestore("obl", currentOrigin, currentData, 0);
+            }
             return modifiedOrigins;
         }
 

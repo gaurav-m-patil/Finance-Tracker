@@ -147,6 +147,8 @@ export interface V4OverlayState {
   reconciliationDecisions: Record<string, ReconciliationResolution>;
   /** Dismissed/settled legacy obligation IDs mapped to total shadow-paid amount */
   legacySettlementOverrides: Record<string, { paid: number; lastDate: IsoDate }>;
+  /** When true, archived EMI & People records from GP_FCC_finance are hidden for a clean start */
+  hideLegacyObligations?: boolean;
   /** Custom monthly budget target for Home/Misc variable spending */
   plannedMonthlyVariableBudget: number;
   updatedAt?: string;

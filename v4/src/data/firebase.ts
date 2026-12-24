@@ -130,6 +130,7 @@ export function subscribeV4Overlay(
         fuelLogs: remote.fuelLogs ?? [],
         reconciliationDecisions: remote.reconciliationDecisions ?? {},
         legacySettlementOverrides: remote.legacySettlementOverrides ?? {},
+        hideLegacyObligations: remote.hideLegacyObligations ?? true,
       };
       saveCachedOverlay(merged);
       onData(merged);

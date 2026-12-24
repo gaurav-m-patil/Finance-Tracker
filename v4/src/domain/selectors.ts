@@ -91,8 +91,12 @@ export function buildUnifiedViewModel(
   const fuelAllTime = calculateFuelMileage(allFuel);
   const fuelCurrentMonth = calculateFuelMileage(allFuel, currentMonth);
 
+  const activeLegacyObligations = overlay.hideLegacyObligations
+    ? []
+    : legacy.obligations;
+
   const reconciliation = analyzeReconciliation(
-    legacy.obligations,
+    activeLegacyObligations,
     overlay.reconciliationDecisions
   );
   const anomalyNames = new Set(
@@ -132,7 +136,7 @@ export function buildUnifiedViewModel(
     return p;
   };
 
-  for (const item of legacy.obligations) {
+  for (const item of activeLegacyObligations) {
     if (item.category !== 'Borrowed' && item.category !== 'Lent') continue;
     const { cleanName, normalizedName, isRepaymentReceipt } =
       normalizeCounterpartyName(item.desc);
@@ -305,7 +309,7 @@ export function buildUnifiedViewModel(
 
   // Build EMI Models (deduplicated from legacy + v4)
   const emiMap = new Map<string, Obligation>();
-  for (const item of legacy.obligations) {
+  for (const item of activeLegacyObligations) {
     if (item.category !== 'EMI' || item.amt <= 0) continue;
     const info = extractLegacyEmiInfo(item);
     const key = info.cleanTitle.toLowerCase().trim();

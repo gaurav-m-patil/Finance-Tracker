@@ -73,6 +73,11 @@ describe('financeMath', () => {
     expect(res.avgMileage).toBeGreaterThan(25);
     expect(res.avgMileage).toBeLessThan(35);
     expect(res.totalFuelSpend).toBe(750);
+    expect(res.bestMileage).toBe(res.avgMileage);
+    expect(res.segments[1].prevOdo).toBe(6859);
+    expect(res.monthlySummaries).toHaveLength(1);
+    expect(res.monthlySummaries[0].isoMonth).toBe('2026-10');
+    expect(res.monthlySummaries[0].fillCount).toBe(2);
   });
 
   it('does not confuse product numbers like "iPhone 16 EMI" with tenure', () => {

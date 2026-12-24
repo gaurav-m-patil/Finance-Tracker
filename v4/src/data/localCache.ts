@@ -9,6 +9,7 @@ export const DEFAULT_OVERLAY_STATE: V4OverlayState = {
   fuelLogs: [],
   reconciliationDecisions: {},
   legacySettlementOverrides: {},
+  hideLegacyObligations: true,
   plannedMonthlyVariableBudget: 25000,
 };
 
@@ -43,6 +44,7 @@ export function loadCachedOverlay(): V4OverlayState {
       fuelLogs: parsed.fuelLogs ?? [],
       reconciliationDecisions: parsed.reconciliationDecisions ?? {},
       legacySettlementOverrides: parsed.legacySettlementOverrides ?? {},
+      hideLegacyObligations: parsed.hideLegacyObligations ?? true,
     };
   } catch {
     return { ...DEFAULT_OVERLAY_STATE };

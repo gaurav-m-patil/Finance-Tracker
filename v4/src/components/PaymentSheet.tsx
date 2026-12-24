@@ -68,7 +68,7 @@ export function PaymentSheet({
         </div>
 
         <p className="mb-4 rounded-xl px-3 py-2 text-xs text-muted surface-muted">
-          Saved as a new immutable payment entry in your v4 shadow ledger — your original legacy record is never overwritten.
+          Saved as a new payment entry — your previous history is always preserved.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">

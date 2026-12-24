@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Archive,
   CheckCircle2,
   Download,
   Lock,
@@ -8,7 +9,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { disablePin, isPinEnabled, setPin } from '../data/pinAuth';
-import { LEGACY_COLLECTION, V4_OVERLAY_COLLECTION, type SyncStatus } from '../data/firebase';
+import type { SyncStatus } from '../data/firebase';
 import { formatINR } from '../domain/financeMath';
 import type { ReconciliationResolution } from '../domain/types';
 import type { UnifiedViewModel } from '../domain/selectors';
@@ -17,8 +18,9 @@ interface Props {
   vm: UnifiedViewModel;
   syncStatus: SyncStatus;
   lastSync: string;
-  detectedSchema: string;
   rawDocCount: number;
+  hideArchivedObligations: boolean;
+  onToggleArchivedObligations: (hide: boolean) => void;
   onResolveReconciliation: (itemId: string, resolution: ReconciliationResolution) => void;
   onExportBackup: () => void;
   onUpdateBudget: (amount: number) => void;
@@ -29,8 +31,9 @@ export function SettingsView({
   vm,
   syncStatus,
   lastSync,
-  detectedSchema,
   rawDocCount,
+  hideArchivedObligations,
+  onToggleArchivedObligations,
   onResolveReconciliation,
   onExportBackup,
   onUpdateBudget,
@@ -68,7 +71,40 @@ export function SettingsView({
         <h1 className="text-2xl font-bold tracking-tight mt-0.5">Settings</h1>
       </div>
 
-      {/* Zero-Data-Loss Reconciliation Review */}
+      {/* Clean Start: Archived EMI & People Toggle */}
+      <section className="card p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <Archive className="h-4 w-4 text-muted" />
+              EMI &amp; People Records
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              {hideArchivedObligations
+                ? 'Old EMI and People data is hidden for a clean start. Your cloud backup is untouched.'
+                : 'Showing previously archived EMI and People records.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !hideArchivedObligations;
+              onToggleArchivedObligations(next);
+              onNotify(next ? 'Old EMI & People data hidden' : 'Archived EMI & People data restored');
+            }}
+            className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition"
+            style={{
+              background: hideArchivedObligations ? 'var(--surface-muted)' : 'var(--accent-soft)',
+              color: hideArchivedObligations ? 'var(--text)' : 'var(--accent)',
+            }}
+          >
+            {hideArchivedObligations ? 'Restore' : 'Hide Old'}
+          </button>
+        </div>
+      </section>
+
+      {/* Reconciliation Review */}
+      {!hideArchivedObligations && (
       <section className="card p-5">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
@@ -77,7 +113,7 @@ export function SettingsView({
               Reconciliation Review
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Legacy split &quot;Repaid:&quot; rows and mismatches flagged for your manual decision. Nothing is auto-merged or deleted.
+              Split repayment rows and mismatches flagged for your review. Nothing is auto-merged or deleted.
             </p>
           </div>
           <span
@@ -95,7 +131,7 @@ export function SettingsView({
         {vm.reconciliation.length === 0 ? (
           <div className="py-4 text-xs text-muted flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-            All legacy obligations look clean and consistent.
+            All obligations look clean and consistent.
           </div>
         ) : (
           <div className="space-y-3">
@@ -159,6 +195,7 @@ export function SettingsView({
           </div>
         )}
       </section>
+      )}
 
       {/* Planned Monthly Budget */}
       <section className="card p-5">
@@ -254,20 +291,14 @@ export function SettingsView({
         </h2>
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="surface-muted rounded-xl p-3">
-            <div className="text-muted">Legacy Source (Read-Only)</div>
-            <div className="font-semibold mt-0.5">{LEGACY_COLLECTION}</div>
+            <div className="text-muted">Sync Status</div>
+            <div className="font-semibold mt-0.5 capitalize">{syncStatus}</div>
           </div>
           <div className="surface-muted rounded-xl p-3">
-            <div className="text-muted">v4 Shadow Store</div>
-            <div className="font-semibold mt-0.5">{V4_OVERLAY_COLLECTION}</div>
+            <div className="text-muted">Records Loaded</div>
+            <div className="font-semibold mt-0.5 tabular">{rawDocCount} docs</div>
           </div>
-          <div className="surface-muted rounded-xl p-3">
-            <div className="text-muted">Sync / Schema</div>
-            <div className="font-semibold mt-0.5 capitalize">
-              {syncStatus} · {detectedSchema} ({rawDocCount} docs)
-            </div>
-          </div>
-          <div className="surface-muted rounded-xl p-3">
+          <div className="surface-muted rounded-xl p-3 col-span-2">
             <div className="text-muted">Last Refresh</div>
             <div className="font-semibold mt-0.5">{lastSync}</div>
           </div>

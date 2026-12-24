@@ -22,6 +22,7 @@ import type {
 } from './domain/types';
 import { CashFlowView } from './views/CashFlowView';
 import { EmisView } from './views/EmisView';
+import { FuelView } from './views/FuelView';
 import { PeopleView } from './views/PeopleView';
 import { SettingsView } from './views/SettingsView';
 import { TodayView } from './views/TodayView';
@@ -312,6 +313,15 @@ export function App() {
           }}
         />
       )}
+      {activeTab === 'fuel' && (
+        <FuelView
+          fuel={vm.fuelAllTime}
+          onAddFuel={() => {
+            setQuickAddMode('fuel');
+            setQuickAddOpen(true);
+          }}
+        />
+      )}
       {activeTab === 'cashflow' && (
         <CashFlowView
           vm={vm}
@@ -329,8 +339,11 @@ export function App() {
           vm={vm}
           syncStatus={syncStatus}
           lastSync={lastSync}
-          detectedSchema={legacy.detectedSchema}
           rawDocCount={legacy.rawDocCount}
+          hideArchivedObligations={overlay.hideLegacyObligations ?? true}
+          onToggleArchivedObligations={(hideLegacyObligations) =>
+            commitOverlay({ ...overlay, hideLegacyObligations })
+          }
           onResolveReconciliation={handleResolveReconciliation}
           onExportBackup={handleExportBackup}
           onUpdateBudget={(plannedMonthlyVariableBudget) =>

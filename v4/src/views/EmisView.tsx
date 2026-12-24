@@ -124,7 +124,7 @@ export function EmisView({
                 </div>
                 <div className="text-right">
                   <div className="text-base font-bold tabular">{formatINR(emi.monthlyAmount)}</div>
-                  <div className="text-[10px] text-muted">{emi.origin === 'v4' ? 'v4 Loan' : 'Legacy'}</div>
+                  <div className="text-[10px] text-muted">{emi.status === 'active' ? 'Active' : 'Paid'}</div>
                 </div>
               </div>
 

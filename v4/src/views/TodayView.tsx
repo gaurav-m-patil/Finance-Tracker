@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarClock,
   CheckCircle2,
+  Fuel,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -107,11 +108,11 @@ export function TodayView({ vm, onNavigate, onSettlePerson }: Props) {
             <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: 'var(--warn)' }} />
             <div>
               <div className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                {vm.pendingReconciliationCount} legacy debt{' '}
+                {vm.pendingReconciliationCount} debt{' '}
                 {vm.pendingReconciliationCount === 1 ? 'entry needs' : 'entries need'} review
               </div>
               <div className="text-xs text-muted mt-0.5">
-                Confirm split &quot;Repaid:&quot; rows (e.g., Vinay V, Vivek S, Shivani M) without losing history.
+                Confirm split repayment rows without losing history.
               </div>
             </div>
           </div>
@@ -157,6 +158,40 @@ export function TodayView({ vm, onNavigate, onSettlePerson }: Props) {
           </div>
         </button>
       </div>
+
+      {/* Smart Fuel & Mileage Shortcut Card */}
+      <button
+        type="button"
+        onClick={() => onNavigate('fuel')}
+        className="w-full card p-4 flex items-center justify-between gap-3 text-left transition active:scale-[0.99]"
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded-xl shrink-0"
+            style={{ background: 'var(--ok-soft)', color: 'var(--ok)' }}
+          >
+            <Fuel className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="text-sm font-semibold">Fuel &amp; Mileage</div>
+            <div className="text-xs text-muted tabular">
+              {vm.fuelAllTime.avgMileage > 0
+                ? `Avg ${vm.fuelAllTime.avgMileage} km/l · ₹${vm.fuelAllTime.avgCostPerKm}/km`
+                : 'Tap to log refuels & track mileage'}
+            </div>
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          {vm.fuelAllTime.latestMileage !== undefined ? (
+            <div className="text-sm font-bold tabular" style={{ color: 'var(--ok)' }}>
+              {vm.fuelAllTime.latestMileage} km/l
+            </div>
+          ) : null}
+          <div className="text-[10px] text-muted">
+            {vm.fuelAllTime.segments.length} fills
+          </div>
+        </div>
+      </button>
 
       {/* Action Queue */}
       <section className="card p-5">

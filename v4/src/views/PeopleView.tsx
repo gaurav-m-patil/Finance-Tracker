@@ -267,9 +267,7 @@ export function PeopleView({
                       >
                         <div className="min-w-0">
                           <span className="font-medium">{entry.title}</span>
-                          <span className="ml-2 text-muted">
-                            {entry.date} · {entry.source === 'v4' ? 'v4' : 'legacy'}
-                          </span>
+                          <span className="ml-2 text-muted">{entry.date}</span>
                         </div>
                         <span
                           className="font-semibold tabular shrink-0"

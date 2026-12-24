@@ -2,7 +2,7 @@ import {
   Home,
   Users,
   CalendarClock,
-  Wallet,
+  Fuel,
   TrendingUp,
   Settings,
   Plus,
@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { SyncStatus } from '../data/firebase';
 
-export type NavTab = 'today' | 'people' | 'emis' | 'cashflow' | 'wealth' | 'settings';
+export type NavTab = 'today' | 'people' | 'emis' | 'fuel' | 'cashflow' | 'wealth' | 'settings';
 
 interface Props {
   activeTab: NavTab;
@@ -30,7 +30,7 @@ const LEFT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
 ];
 
 const RIGHT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
-  { id: 'emis', label: 'EMIs', icon: CalendarClock },
+  { id: 'fuel', label: 'Fuel', icon: Fuel },
   { id: 'wealth', label: 'Wealth', icon: TrendingUp },
 ];
 
@@ -48,7 +48,6 @@ export function AppShell({
 
   return (
     <div className="min-h-screen w-full flex justify-center">
-      {/* True Mobile-First App Container (phone-native everywhere, sleek centered frame on desktop) */}
       <div
         className="w-full max-w-[460px] min-h-screen flex flex-col relative shadow-2xl"
         style={{ background: 'var(--bg)' }}
@@ -79,7 +78,7 @@ export function AppShell({
                   className="inline-block h-1.5 w-1.5 rounded-full"
                   style={{ background: isSynced ? 'var(--ok)' : 'var(--warn)' }}
                 />
-                {isSynced ? 'Synced · Read-Only' : syncStatus === 'seed' ? 'Seed Preview' : 'Offline'}
+                {isSynced ? 'Synced' : syncStatus === 'seed' ? 'Preview' : 'Offline'}
               </div>
             </div>
           </button>
@@ -87,16 +86,16 @@ export function AppShell({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => onTabChange('cashflow')}
+              onClick={() => onTabChange('emis')}
               className="flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95"
               style={{
-                background: activeTab === 'cashflow' ? 'var(--accent-soft)' : 'var(--surface-muted)',
-                color: activeTab === 'cashflow' ? 'var(--accent)' : 'var(--text)',
+                background: activeTab === 'emis' ? 'var(--accent-soft)' : 'var(--surface-muted)',
+                color: activeTab === 'emis' ? 'var(--accent)' : 'var(--text)',
               }}
-              aria-label="Cash Flow & Fuel"
-              title="Cash Flow & Fuel"
+              aria-label="EMIs & Loans"
+              title="EMIs & Loans"
             >
-              <Wallet className="h-4 w-4" />
+              <CalendarClock className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -162,7 +161,6 @@ export function AppShell({
               );
             })}
 
-            {/* Center Integrated Quick-Add Button */}
             <div className="flex justify-center">
               <button
                 type="button"

@@ -123,7 +123,9 @@ export function calculateSalaryInsights(salaryRecords: SalaryRecord[]): SalaryIn
 
 export interface FuelSegment {
   id: string;
+  isoMonth: IsoMonth;
   dateLabel: string;
+  prevOdo?: number;
   odo: number;
   amount: number;
   rate: number;
@@ -134,13 +136,27 @@ export interface FuelSegment {
   isOutlier: boolean;
 }
 
+export interface FuelMonthlySummary {
+  isoMonth: IsoMonth;
+  fillCount: number;
+  totalSpend: number;
+  totalLiters: number;
+  totalDistance: number;
+  avgMileage: number;
+  avgCostPerKm: number;
+}
+
 export interface FuelInsights {
   avgMileage: number;
+  bestMileage: number;
+  worstMileage: number;
+  latestMileage?: number;
   totalFuelSpend: number;
   totalDistance: number;
   totalLiters: number;
   avgCostPerKm: number;
   segments: FuelSegment[];
+  monthlySummaries: FuelMonthlySummary[];
 }
 
 export function calculateFuelMileage(
@@ -152,12 +168,18 @@ export function calculateFuelMileage(
   let totalLiters = 0;
   let totalFuelSpend = 0;
   const segments: FuelSegment[] = [];
+  const monthBuckets = new Map<
+    IsoMonth,
+    { fillCount: number; spend: number; liters: number; dist: number; validLiters: number }
+  >();
 
   for (let i = 0; i < sorted.length; i++) {
     const curr = sorted[i];
     const inScope = !targetIsoMonth || curr.isoMonth === targetIsoMonth;
     if (inScope) totalFuelSpend += curr.amount;
 
+    const currLiters = curr.rate > 0 ? Number((curr.amount / curr.rate).toFixed(2)) : curr.liters;
+    let prevOdo: number | undefined;
     let distance: number | undefined;
     let mileage: number | undefined;
     let costPerKm: number | undefined;
@@ -165,6 +187,7 @@ export function calculateFuelMileage(
 
     if (i > 0) {
       const prev = sorted[i - 1];
+      prevOdo = prev.odo;
       const currReserve = curr.odo - (curr.fTrip || 0);
       const prevReserve = prev.odo - (prev.fTrip || 0);
       const rawDist = currReserve - prevReserve;
@@ -182,16 +205,42 @@ export function calculateFuelMileage(
       } else if (rawDist >= 500 || rawDist < 0) {
         isOutlier = true;
       }
+
+      if (inScope) {
+        let bucket = monthBuckets.get(curr.isoMonth);
+        if (!bucket) {
+          bucket = { fillCount: 0, spend: 0, liters: 0, dist: 0, validLiters: 0 };
+          monthBuckets.set(curr.isoMonth, bucket);
+        }
+        bucket.fillCount += 1;
+        bucket.spend += curr.amount;
+        bucket.liters += currLiters;
+        if (distance && !isOutlier && prevLiters > 0) {
+          bucket.dist += distance;
+          bucket.validLiters += prevLiters;
+        }
+      }
+    } else if (inScope) {
+      let bucket = monthBuckets.get(curr.isoMonth);
+      if (!bucket) {
+        bucket = { fillCount: 0, spend: 0, liters: 0, dist: 0, validLiters: 0 };
+        monthBuckets.set(curr.isoMonth, bucket);
+      }
+      bucket.fillCount += 1;
+      bucket.spend += curr.amount;
+      bucket.liters += currLiters;
     }
 
     if (inScope) {
       segments.push({
         id: curr.id,
+        isoMonth: curr.isoMonth,
         dateLabel: curr.dateRaw || curr.isoDate || curr.isoMonth,
+        prevOdo,
         odo: curr.odo,
         amount: curr.amount,
         rate: curr.rate,
-        liters: curr.rate > 0 ? Number((curr.amount / curr.rate).toFixed(2)) : curr.liters,
+        liters: currLiters,
         distance,
         mileage,
         costPerKm,
@@ -200,16 +249,39 @@ export function calculateFuelMileage(
     }
   }
 
+  const validMileages = segments
+    .filter((s) => s.mileage !== undefined && !s.isOutlier)
+    .map((s) => s.mileage as number);
+
   const avgMileage = totalLiters > 0 ? Number((totalDistance / totalLiters).toFixed(1)) : 0;
+  const bestMileage = validMileages.length ? Math.max(...validMileages) : 0;
+  const worstMileage = validMileages.length ? Math.min(...validMileages) : 0;
+  const latestMileage = validMileages.length ? validMileages[validMileages.length - 1] : undefined;
   const avgCostPerKm = totalDistance > 0 ? Number((totalFuelSpend / totalDistance).toFixed(2)) : 0;
+
+  const monthlySummaries: FuelMonthlySummary[] = Array.from(monthBuckets.entries())
+    .map(([isoMonth, b]) => ({
+      isoMonth,
+      fillCount: b.fillCount,
+      totalSpend: Math.round(b.spend),
+      totalLiters: Number(b.liters.toFixed(2)),
+      totalDistance: Math.round(b.dist),
+      avgMileage: b.validLiters > 0 ? Number((b.dist / b.validLiters).toFixed(1)) : 0,
+      avgCostPerKm: b.dist > 0 ? Number((b.spend / b.dist).toFixed(2)) : 0,
+    }))
+    .sort((a, b) => b.isoMonth.localeCompare(a.isoMonth));
 
   return {
     avgMileage,
+    bestMileage,
+    worstMileage,
+    latestMileage,
     totalFuelSpend: Math.round(totalFuelSpend),
     totalDistance: Math.round(totalDistance),
     totalLiters: Number(totalLiters.toFixed(2)),
     avgCostPerKm,
     segments,
+    monthlySummaries,
   };
 }
 

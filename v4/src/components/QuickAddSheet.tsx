@@ -365,7 +365,7 @@ export function QuickAddSheet({
             className="w-full rounded-xl py-3 text-sm font-semibold text-white transition active:scale-[0.98]"
             style={{ background: 'var(--accent)' }}
           >
-            Save to v4 Shadow Ledger
+            Save Entry
           </button>
         </form>
       </div>

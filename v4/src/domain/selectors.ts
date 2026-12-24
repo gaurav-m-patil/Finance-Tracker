@@ -1,14 +1,14 @@
 import { normalizeCounterpartyName } from './legacyAdapter';
 import { analyzeReconciliation } from './reconciliation';
 import {
-  buildEmiCardModel,
+  buildRecurringEmiView,
   calculateFuelMileage,
   calculateSalaryInsights,
   extractLegacyEmiInfo,
   formatINR,
   formatOrdinalDay,
-  type EmiCardModel,
   type FuelInsights,
+  type RecurringEmiView,
   type SalaryInsights,
 } from './financeMath';
 import type {
@@ -67,7 +67,8 @@ export interface UnifiedViewModel {
   reconciliation: ReconciliationItem[];
   pendingReconciliationCount: number;
   people: PersonSummary[];
-  emis: EmiCardModel[];
+  emis: RecurringEmiView[];
+  closedEmis: RecurringEmiView[];
   totalBorrowedPending: number;
   totalLentPending: number;
   netDebtPosition: number;
@@ -336,12 +337,12 @@ export function buildUnifiedViewModel(
     emiMap.set(obl.normalizedTitle, obl);
   }
 
-  const emis = Array.from(emiMap.values()).map((o) =>
-    buildEmiCardModel(o, currentMonth)
+  const allEmiViews = Array.from(emiMap.values()).map((o) =>
+    buildRecurringEmiView(o, overlay.transactions, currentMonth)
   );
-  const monthlyEmiTotal = emis
-    .filter((e) => e.status === 'active')
-    .reduce((sum, e) => sum + e.monthlyAmount, 0);
+  const emis = allEmiViews.filter((e) => !e.hiddenForMonth && e.status === 'active');
+  const closedEmis = allEmiViews.filter((e) => e.status === 'closed');
+  const monthlyEmiTotal = emis.reduce((sum, e) => sum + e.totalDueAmount, 0);
 
   // Unified Expenses (Legacy + v4)
   const allExpenses: Transaction[] = [
@@ -380,18 +381,24 @@ export function buildUnifiedViewModel(
   const actionQueue: ActionQueueItem[] = [];
 
   for (const emi of emis) {
-    if (emi.status !== 'active') continue;
+    if (emi.unpaidCount === 0) continue;
     const diff = emi.dueDay - todayDay;
-    const urgency = diff < 0 ? 'overdue' : diff <= 7 ? 'soon' : 'upcoming';
+    const urgency = emi.hasCarryOver || diff < 0 ? 'overdue' : diff <= 7 ? 'soon' : 'upcoming';
     actionQueue.push({
       id: `act_${emi.id}`,
       kind: 'emi',
-      title: emi.title,
-      amount: emi.monthlyAmount,
-      dueLabel: diff < 0 ? `Due ${formatOrdinalDay(emi.dueDay)} (check)` : diff === 0 ? 'Due today' : `Due in ${diff}d`,
+      title: emi.unpaidCount > 1 ? `${emi.title} (${emi.unpaidCount} EMIs)` : emi.title,
+      amount: emi.totalDueAmount,
+      dueLabel: emi.hasCarryOver
+        ? `${emi.unpaidCount} EMIs due`
+        : diff < 0
+        ? `Due ${formatOrdinalDay(emi.dueDay)} (check)`
+        : diff === 0
+        ? 'Due today'
+        : `Due in ${diff}d`,
       urgency,
       obligationId: emi.id,
-      isLegacy: emi.origin === 'legacy',
+      isLegacy: false,
     });
   }
 
@@ -434,6 +441,7 @@ export function buildUnifiedViewModel(
     pendingReconciliationCount: reconciliation.filter((r) => r.resolution === 'pending').length,
     people,
     emis,
+    closedEmis,
     totalBorrowedPending,
     totalLentPending,
     netDebtPosition: totalBorrowedPending - totalLentPending,

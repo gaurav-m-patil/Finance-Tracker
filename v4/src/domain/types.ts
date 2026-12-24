@@ -86,6 +86,8 @@ export interface Obligation {
   startMonth: IsoMonth;
   dueDay: number;
   status: 'active' | 'closed';
+  /** Month in which the loan was marked closed; it will NOT appear from closedMonth + 1 onward */
+  closedMonth?: IsoMonth;
   origin: 'legacy' | 'v4';
   legacyRefIds: string[];
   note?: string;
@@ -97,6 +99,8 @@ export interface Transaction {
   amount: number;
   date: IsoDate;
   month: IsoMonth;
+  /** For emi_payment rows, the specific installment month ("YYYY-MM") settled */
+  emiMonth?: IsoMonth;
   category: string;
   title: string;
   obligationId?: string;

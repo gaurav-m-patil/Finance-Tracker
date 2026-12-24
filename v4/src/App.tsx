@@ -13,6 +13,7 @@ import {
 import { DEFAULT_OVERLAY_STATE } from './data/localCache';
 import { isPinEnabled } from './data/pinAuth';
 import { normalizeCounterpartyName } from './domain/legacyAdapter';
+import type { RecurringEmiView } from './domain/financeMath';
 import { buildUnifiedViewModel } from './domain/selectors';
 import type {
   LegacySnapshot,
@@ -234,6 +235,87 @@ export function App() {
     );
   };
 
+  const handleToggleEmiInstallmentPaid = (
+    emi: RecurringEmiView,
+    month: string,
+    isPaid: boolean,
+    paymentTxId?: string
+  ) => {
+    const prev = overlay;
+    if (isPaid && paymentTxId) {
+      commitOverlay({
+        ...overlay,
+        transactions: overlay.transactions.map((t) =>
+          t.id === paymentTxId ? { ...t, deletedAt: new Date().toISOString() } : t
+        ),
+      });
+      showToast(`Marked ${emi.title} (${month}) unpaid`, () => commitOverlay(prev));
+      return;
+    }
+    const tx: Transaction = {
+      id: `emi_pay_${Date.now()}_${month}`,
+      type: 'emi_payment',
+      amount: emi.monthlyAmount,
+      date: new Date().toISOString().slice(0, 10),
+      month,
+      emiMonth: month,
+      category: 'EMI',
+      title: `EMI Paid: ${emi.title}`,
+      obligationId: emi.id,
+      isDone: true,
+      origin: 'v4',
+      createdAt: new Date().toISOString(),
+    };
+    commitOverlay({ ...overlay, transactions: [tx, ...overlay.transactions] });
+    showToast(`Paid ${emi.title} for ${month}`, () => commitOverlay(prev));
+  };
+
+  const handlePayAllEmiDue = (emi: RecurringEmiView) => {
+    const prev = overlay;
+    const now = new Date().toISOString();
+    const todayIso = now.slice(0, 10);
+    const unpaid = emi.installments.filter((i) => !i.isPaid);
+    if (!unpaid.length) return;
+    const newTxs: Transaction[] = unpaid.map((inst, idx) => ({
+      id: `emi_pay_${Date.now()}_${idx}_${inst.month}`,
+      type: 'emi_payment',
+      amount: inst.amount,
+      date: todayIso,
+      month: inst.month,
+      emiMonth: inst.month,
+      category: 'EMI',
+      title: `EMI Paid: ${emi.title}`,
+      obligationId: emi.id,
+      isDone: true,
+      origin: 'v4',
+      createdAt: now,
+    }));
+    commitOverlay({ ...overlay, transactions: [...newTxs, ...overlay.transactions] });
+    showToast(`Cleared ${unpaid.length} EMIs for ${emi.title}`, () => commitOverlay(prev));
+  };
+
+  const handleCloseLoan = (emiId: string, closedMonth: string) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      obligations: overlay.obligations.map((o) =>
+        o.id === emiId ? { ...o, status: 'closed', closedMonth } : o
+      ),
+    });
+    showToast('Loan closed — stops from next month', () => commitOverlay(prev));
+  };
+
+  const handleReopenLoan = (emiId: string) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      obligations: overlay.obligations.map((o) =>
+        o.id === emiId ? { ...o, status: 'active', closedMonth: undefined } : o
+      ),
+    });
+    showToast('Loan reopened', () => commitOverlay(prev));
+  };
+
   const handleResolveReconciliation = (
     itemId: string,
     resolution: ReconciliationResolution
@@ -303,7 +385,10 @@ export function App() {
       )}
       {activeTab === 'emis' && (
         <EmisView
+          currentMonth={currentMonth}
+          onChangeMonth={setCurrentMonth}
           emis={vm.emis}
+          closedEmis={vm.closedEmis}
           monthlyEmiTotal={vm.monthlyEmiTotal}
           emiLoadRatioPct={vm.emiLoadRatioPct}
           latestInHand={vm.salary.latestInHand}
@@ -311,6 +396,10 @@ export function App() {
             setQuickAddMode('emi');
             setQuickAddOpen(true);
           }}
+          onToggleInstallmentPaid={handleToggleEmiInstallmentPaid}
+          onPayAllDue={handlePayAllEmiDue}
+          onCloseLoan={handleCloseLoan}
+          onReopenLoan={handleReopenLoan}
         />
       )}
       {activeTab === 'fuel' && (

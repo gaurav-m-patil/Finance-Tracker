@@ -52,8 +52,7 @@ export function QuickAddSheet({
   const [debtKind, setDebtKind] = useState<'borrowed' | 'lent'>('borrowed');
   const [date, setDate] = useState(todayIso);
   const [dueDay, setDueDay] = useState('5');
-  const [totalMonths, setTotalMonths] = useState('');
-  const [paidMonths, setPaidMonths] = useState('0');
+  const [emiStartMonth, setEmiStartMonth] = useState(currentMonth);
   const [odo, setOdo] = useState('');
   const [fTrip, setFTrip] = useState('0');
   const [rate, setRate] = useState('106');
@@ -62,9 +61,10 @@ export function QuickAddSheet({
   useEffect(() => {
     if (open) {
       setMode(initialMode);
+      setEmiStartMonth(currentMonth);
       setError('');
     }
-  }, [open, initialMode]);
+  }, [open, initialMode, currentMonth]);
 
   if (!open) return null;
 
@@ -72,8 +72,6 @@ export function QuickAddSheet({
     setTitle('');
     setAmount('');
     setError('');
-    setTotalMonths('');
-    setPaidMonths('0');
     setOdo('');
     setFTrip('0');
   };
@@ -106,9 +104,7 @@ export function QuickAddSheet({
         title,
         amount: parseFloat(amount),
         dueDay: parseInt(dueDay, 10) || 5,
-        totalInstallments: totalMonths ? parseInt(totalMonths, 10) : undefined,
-        paidInstallments: paidMonths ? parseInt(paidMonths, 10) : 0,
-        startMonth: currentMonth,
+        startMonth: mode === 'emi' ? emiStartMonth : currentMonth,
       });
       if (!parsed.success) {
         setError(parsed.error.issues[0]?.message ?? 'Invalid entry');
@@ -290,32 +286,19 @@ export function QuickAddSheet({
           </div>
 
           {mode === 'emi' && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted">
-                  Total Months (opt)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={360}
-                  value={totalMonths}
-                  onChange={(e) => setTotalMonths(e.target.value)}
-                  placeholder="e.g., 12"
-                  className="surface-muted w-full rounded-xl px-3.5 py-2 text-sm tabular outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted">Already Paid</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={360}
-                  value={paidMonths}
-                  onChange={(e) => setPaidMonths(e.target.value)}
-                  className="surface-muted w-full rounded-xl px-3.5 py-2 text-sm tabular outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-muted">
+                Start Month
+              </label>
+              <input
+                type="month"
+                value={emiStartMonth}
+                onChange={(e) => setEmiStartMonth(e.target.value)}
+                className="surface-muted w-full rounded-xl px-3.5 py-2 text-sm tabular outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <p className="mt-1.5 text-[11px] text-muted">
+                Repeats automatically every month until you mark the loan closed. Unpaid months carry forward and sum up.
+              </p>
             </div>
           )}
 

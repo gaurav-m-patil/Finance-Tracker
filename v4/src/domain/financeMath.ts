@@ -1,5 +1,5 @@
 import { parseEmiTenure } from './legacyAdapter';
-import type { FuelLog, IsoMonth, LegacyItem, Obligation, SalaryRecord } from './types';
+import type { FuelLog, IsoMonth, LegacyItem, Obligation, SalaryRecord, Transaction } from './types';
 
 export interface SalaryInsights {
   latestInHand: number;
@@ -452,4 +452,102 @@ export function formatOrdinalDay(day: number): string {
     default:
       return `${day}th`;
   }
+}
+
+export interface EmiInstallmentItem {
+  month: IsoMonth;
+  dueDateLabel: string;
+  amount: number;
+  isPaid: boolean;
+  isCarryOver: boolean;
+  paymentTxId?: string;
+}
+
+export interface RecurringEmiView {
+  id: string;
+  title: string;
+  monthlyAmount: number;
+  dueDay: number;
+  startMonth: IsoMonth;
+  status: 'active' | 'closed';
+  closedMonth?: IsoMonth;
+  unpaidCount: number;
+  totalDueAmount: number;
+  hasCarryOver: boolean;
+  /** True when the loan was closed strictly before selectedMonth */
+  hiddenForMonth: boolean;
+  installments: EmiInstallmentItem[];
+}
+
+function monthDiff(fromIso: IsoMonth, toIso: IsoMonth): number {
+  const [fy, fm] = fromIso.split('-').map((n) => parseInt(n, 10));
+  const [ty, tm] = toIso.split('-').map((n) => parseInt(n, 10));
+  return (ty - fy) * 12 + (tm - fm);
+}
+
+/**
+ * Generates recurring monthly installments from startMonth through selectedMonth
+ * (capped at closedMonth if closed). Unpaid prior months carry forward and sum automatically.
+ */
+export function buildRecurringEmiView(
+  obl: Obligation,
+  allTransactions: Transaction[],
+  selectedMonth: IsoMonth
+): RecurringEmiView {
+  const monthlyAmount = obl.monthlyAmount ?? obl.principalAmount;
+  const closedBefore =
+    obl.status === 'closed' && Boolean(obl.closedMonth) && selectedMonth > (obl.closedMonth as IsoMonth);
+
+  const paidByMonth = new Map<IsoMonth, string>();
+  for (const tx of allTransactions) {
+    if (tx.deletedAt || tx.type !== 'emi_payment') continue;
+    if (tx.obligationId !== obl.id) continue;
+    const key = tx.emiMonth ?? tx.month;
+    paidByMonth.set(key, tx.id);
+  }
+
+  const endMonth =
+    obl.status === 'closed' && obl.closedMonth && obl.closedMonth < selectedMonth
+      ? obl.closedMonth
+      : selectedMonth;
+
+  const span = monthDiff(obl.startMonth, endMonth);
+  const installments: EmiInstallmentItem[] = [];
+
+  if (span >= 0) {
+    // Guard against absurd ranges (> 120 months)
+    const clampedSpan = Math.min(span, 120);
+    const startOffset = span - clampedSpan;
+    for (let i = startOffset; i <= span; i++) {
+      const m = addMonths(obl.startMonth, i);
+      const txId = paidByMonth.get(m);
+      installments.push({
+        month: m,
+        dueDateLabel: `${formatOrdinalDay(obl.dueDay)} ${formatMonthShort(m)}`,
+        amount: monthlyAmount,
+        isPaid: Boolean(txId),
+        isCarryOver: m < selectedMonth && !txId,
+        paymentTxId: txId,
+      });
+    }
+  }
+
+  const unpaid = installments.filter((inst) => !inst.isPaid);
+  const totalDueAmount = unpaid.reduce((s, inst) => s + inst.amount, 0);
+
+  return {
+    id: obl.id,
+    title: obl.title,
+    monthlyAmount,
+    dueDay: obl.dueDay,
+    startMonth: obl.startMonth,
+    status: obl.status,
+    closedMonth: obl.closedMonth,
+    unpaidCount: unpaid.length,
+    totalDueAmount,
+    hasCarryOver: unpaid.some((inst) => inst.isCarryOver),
+    hiddenForMonth: closedBefore || selectedMonth < obl.startMonth,
+    // Newest installment first for intuitive display when expanded
+    installments: [...installments].reverse(),
+  };
 }

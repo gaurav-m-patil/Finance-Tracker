@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildEmiCardModel,
+  buildRecurringEmiView,
   calculateFuelMileage,
   calculateSalaryInsights,
   simulateDebtPayoff,
@@ -125,5 +126,68 @@ describe('financeMath', () => {
     expect(sim.baselineMonths).toBe(12);
     expect(sim.monthsToDebtFree).toBe(6);
     expect(sim.monthsSaved).toBe(6);
+  });
+
+  it('carries unpaid recurring EMIs forward, sums them, and hides closed loans next month', () => {
+    const loan = {
+      id: 'emi_rec_1',
+      kind: 'emi' as const,
+      title: 'Car EMI',
+      normalizedTitle: 'car emi',
+      principalAmount: 5000,
+      monthlyAmount: 5000,
+      startMonth: '2026-10',
+      dueDay: 5,
+      status: 'active' as const,
+      origin: 'v4' as const,
+      legacyRefIds: [],
+    };
+
+    // Oct paid, Nov unpaid -> viewing Dec shows 2 EMIs = ₹10,000
+    const octPaid = [
+      {
+        id: 'tx_oct',
+        type: 'emi_payment' as const,
+        amount: 5000,
+        date: '2026-10-05',
+        month: '2026-10',
+        emiMonth: '2026-10',
+        category: 'EMI',
+        title: 'EMI Paid: Car EMI',
+        obligationId: 'emi_rec_1',
+        isDone: true,
+        origin: 'v4' as const,
+        createdAt: '2026-10-05T00:00:00Z',
+      },
+    ];
+
+    const decView = buildRecurringEmiView(loan, octPaid, '2026-12');
+    expect(decView.unpaidCount).toBe(2);
+    expect(decView.totalDueAmount).toBe(10000);
+    expect(decView.hasCarryOver).toBe(true);
+    expect(decView.hiddenForMonth).toBe(false);
+
+    // Paying Nov reduces Dec to 1 EMI = ₹5,000
+    const decAfterNovPaid = buildRecurringEmiView(
+      loan,
+      [
+        ...octPaid,
+        {
+          ...octPaid[0],
+          id: 'tx_nov',
+          month: '2026-11',
+          emiMonth: '2026-11',
+        },
+      ],
+      '2026-12'
+    );
+    expect(decAfterNovPaid.unpaidCount).toBe(1);
+    expect(decAfterNovPaid.totalDueAmount).toBe(5000);
+    expect(decAfterNovPaid.hasCarryOver).toBe(false);
+
+    // Closing loan in Dec hides it from Jan 27 onward
+    const closedLoan = { ...loan, status: 'closed' as const, closedMonth: '2026-12' };
+    expect(buildRecurringEmiView(closedLoan, octPaid, '2026-12').hiddenForMonth).toBe(false);
+    expect(buildRecurringEmiView(closedLoan, octPaid, '2027-01').hiddenForMonth).toBe(true);
   });
 });

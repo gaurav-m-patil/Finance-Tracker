@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Fuel, Plus, ArrowRight, TrendingUp, TrendingDown } from 'lucide-react';
+import { Fuel, Plus, ArrowRight, TrendingUp, TrendingDown, Trash2 } from 'lucide-react';
 import {
   formatINR,
   formatMonthShort,
@@ -19,9 +19,10 @@ import {
 interface Props {
   fuel: FuelInsights;
   onAddFuel: () => void;
+  onDeleteFuel: (fuelId: string) => void;
 }
 
-export function FuelView({ fuel, onAddFuel }: Props) {
+export function FuelView({ fuel, onAddFuel, onDeleteFuel }: Props) {
   const [viewMode, setViewMode] = useState<'refuels' | 'monthly'>('refuels');
 
   const chartData = fuel.segments
@@ -262,15 +263,24 @@ export function FuelView({ fuel, onAddFuel }: Props) {
                     </div>
                   </div>
 
-                  {seg.distance !== undefined && (
-                    <div
-                      className="mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] text-muted tabular"
-                      style={{ borderColor: 'var(--border)' }}
+                  <div
+                    className="mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] text-muted tabular"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    <span>
+                      {seg.distance !== undefined
+                        ? `+${seg.distance} km · ₹${seg.costPerKm}/km`
+                        : 'Initial baseline reading'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteFuel(seg.id)}
+                      className="inline-flex items-center gap-1 text-muted hover:text-red-500 transition"
+                      aria-label="Delete fuel log"
                     >
-                      <span>Distance: +{seg.distance} km</span>
-                      <span>Cost: ₹{seg.costPerKm}/km</span>
-                    </div>
-                  )}
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               );
             })}

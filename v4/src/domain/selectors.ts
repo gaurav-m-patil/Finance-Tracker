@@ -51,7 +51,9 @@ export interface ActionQueueItem {
   id: string;
   kind: 'emi' | 'borrowed' | 'lent' | 'expense';
   title: string;
+  subtitle: string;
   amount: number;
+  dueDay: number;
   dueLabel: string;
   urgency: 'overdue' | 'soon' | 'upcoming';
   personName?: string;
@@ -62,6 +64,23 @@ export interface ActionQueueItem {
 export interface UnifiedViewModel {
   currentMonth: string;
   salary: SalaryInsights;
+  allSalaryRecords: Array<{
+    id: string;
+    monthYear: string;
+    isoMonth: string;
+    sortKey: number;
+    empNumber?: string;
+    uan?: string;
+    bankName?: string;
+    bankAccount?: string;
+    grade?: string;
+    taxRegime?: string;
+    totalEarnings: number;
+    totalDeductions: number;
+    employeePF: number;
+    taxDeduction: number;
+    gratuity: number;
+  }>;
   fuelAllTime: FuelInsights;
   fuelCurrentMonth: FuelInsights;
   reconciliation: ReconciliationItem[];
@@ -73,6 +92,8 @@ export interface UnifiedViewModel {
   totalLentPending: number;
   netDebtPosition: number;
   monthlyEmiTotal: number;
+  monthlyEmiPaid: number;
+  monthlyFuelSpend: number;
   emiLoadRatioPct: number;
   monthlyVariableSpent: number;
   plannedVariableBudget: number;
@@ -87,8 +108,30 @@ export function buildUnifiedViewModel(
   overlay: V4OverlayState,
   currentMonth: string
 ): UnifiedViewModel {
-  const salary = calculateSalaryInsights(legacy.salary);
-  const allFuel = [...legacy.fuel, ...overlay.fuelLogs];
+  // Merge legacy salary + user-added/edited salary slips (by isoMonth so edits override)
+  const deletedSalarySet = new Set(overlay.deletedSalaryIds ?? []);
+  const salaryByMonth = new Map<string, (typeof legacy.salary)[number]>();
+  for (const s of legacy.salary) {
+    if (!deletedSalarySet.has(s.id)) salaryByMonth.set(s.isoMonth, s);
+  }
+  for (const s of overlay.salaryRecords ?? []) {
+    if (!deletedSalarySet.has(s.id)) salaryByMonth.set(s.isoMonth, s);
+  }
+  const allSalaryRecords = Array.from(salaryByMonth.values()).sort(
+    (a, b) => b.sortKey - a.sortKey
+  );
+  const salary = calculateSalaryInsights(allSalaryRecords);
+
+  // Merge fuel logs excluding soft-deleted IDs (overlay edits override by id)
+  const deletedFuelSet = new Set(overlay.deletedFuelIds ?? []);
+  const fuelMap = new Map<string, (typeof legacy.fuel)[number]>();
+  for (const f of legacy.fuel) {
+    if (!deletedFuelSet.has(f.id)) fuelMap.set(f.id, f);
+  }
+  for (const f of overlay.fuelLogs) {
+    if (!deletedFuelSet.has(f.id)) fuelMap.set(f.id, f);
+  }
+  const allFuel = Array.from(fuelMap.values());
   const fuelAllTime = calculateFuelMileage(allFuel);
   const fuelCurrentMonth = calculateFuelMileage(allFuel, currentMonth);
 
@@ -343,6 +386,9 @@ export function buildUnifiedViewModel(
   const emis = allEmiViews.filter((e) => !e.hiddenForMonth && e.status === 'active');
   const closedEmis = allEmiViews.filter((e) => e.status === 'closed');
   const monthlyEmiTotal = emis.reduce((sum, e) => sum + e.totalDueAmount, 0);
+  const monthlyEmiPaid = overlay.transactions
+    .filter((t) => !t.deletedAt && t.type === 'emi_payment' && (t.emiMonth ?? t.month) === currentMonth)
+    .reduce((sum, t) => sum + t.amount, 0);
 
   // Unified Expenses (Legacy + v4)
   const allExpenses: Transaction[] = [
@@ -376,7 +422,7 @@ export function buildUnifiedViewModel(
   const committedOutflow = monthlyEmiTotal + Math.max(monthlyVariableSpent, plannedBudget);
   const safeToSpend = Math.round(salary.latestInHand - committedOutflow);
 
-  // Action Queue (Top urgent items across EMIs + Pending People Debts)
+  // Action Queue — properly sorted: carry-over/overdue first, then dueDay ascending, then amount descending
   const todayDay = new Date().getDate();
   const actionQueue: ActionQueueItem[] = [];
 
@@ -387,15 +433,20 @@ export function buildUnifiedViewModel(
     actionQueue.push({
       id: `act_${emi.id}`,
       kind: 'emi',
-      title: emi.unpaidCount > 1 ? `${emi.title} (${emi.unpaidCount} EMIs)` : emi.title,
+      title: emi.title,
+      subtitle:
+        emi.unpaidCount > 1
+          ? `EMI · ${emi.unpaidCount} due (${formatOrdinalDay(emi.dueDay)})`
+          : `EMI · Due ${formatOrdinalDay(emi.dueDay)}`,
       amount: emi.totalDueAmount,
+      dueDay: emi.hasCarryOver ? 0 : emi.dueDay,
       dueLabel: emi.hasCarryOver
-        ? `${emi.unpaidCount} EMIs due`
+        ? `${emi.unpaidCount} due`
         : diff < 0
-        ? `Due ${formatOrdinalDay(emi.dueDay)} (check)`
+        ? 'Overdue'
         : diff === 0
-        ? 'Due today'
-        : `Due in ${diff}d`,
+        ? 'Today'
+        : `${diff}d left`,
       urgency,
       obligationId: emi.id,
       isLegacy: false,
@@ -407,34 +458,44 @@ export function buildUnifiedViewModel(
       actionQueue.push({
         id: `act_b_${p.id}`,
         kind: 'borrowed',
-        title: `Repay ${p.displayName}`,
+        title: p.displayName,
+        subtitle: p.hasAnomaly ? 'You owe · Needs review' : 'You owe',
         amount: p.remainingBorrowed,
-        dueLabel: p.hasAnomaly ? 'Needs review' : 'Pending',
+        dueDay: 32,
+        dueLabel: p.hasAnomaly ? 'Review' : 'Pending',
         urgency: p.hasAnomaly ? 'overdue' : 'soon',
         personName: p.displayName,
-        isLegacy: true,
+        isLegacy: false,
       });
     }
     if (p.remainingLent > 0) {
       actionQueue.push({
         id: `act_l_${p.id}`,
         kind: 'lent',
-        title: `Collect from ${p.displayName}`,
+        title: p.displayName,
+        subtitle: 'Owed to you',
         amount: p.remainingLent,
-        dueLabel: 'Receivable',
+        dueDay: 33,
+        dueLabel: 'Collect',
         urgency: 'upcoming',
         personName: p.displayName,
-        isLegacy: true,
+        isLegacy: false,
       });
     }
   }
 
   const urgencyRank = { overdue: 0, soon: 1, upcoming: 2 };
-  actionQueue.sort((a, b) => urgencyRank[a.urgency] - urgencyRank[b.urgency] || b.amount - a.amount);
+  actionQueue.sort(
+    (a, b) =>
+      urgencyRank[a.urgency] - urgencyRank[b.urgency] ||
+      a.dueDay - b.dueDay ||
+      b.amount - a.amount
+  );
 
   return {
     currentMonth,
     salary,
+    allSalaryRecords,
     fuelAllTime,
     fuelCurrentMonth,
     reconciliation,
@@ -446,6 +507,8 @@ export function buildUnifiedViewModel(
     totalLentPending,
     netDebtPosition: totalBorrowedPending - totalLentPending,
     monthlyEmiTotal,
+    monthlyEmiPaid,
+    monthlyFuelSpend: Math.round(fuelCurrentMonth.totalFuelSpend),
     emiLoadRatioPct,
     monthlyVariableSpent: Math.round(monthlyVariableSpent),
     plannedVariableBudget: plannedBudget,

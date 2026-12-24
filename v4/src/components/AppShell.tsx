@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { SyncStatus } from '../data/firebase';
 
-export type NavTab = 'today' | 'people' | 'emis' | 'fuel' | 'cashflow' | 'wealth' | 'settings';
+export type NavTab = 'today' | 'emis' | 'people' | 'fuel' | 'cashflow' | 'wealth' | 'settings';
 
 interface Props {
   activeTab: NavTab;
@@ -26,11 +26,11 @@ interface Props {
 
 const LEFT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
   { id: 'today', label: 'Today', icon: Home },
-  { id: 'people', label: 'People', icon: Users },
+  { id: 'emis', label: 'EMIs', icon: CalendarClock },
 ];
 
 const RIGHT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
-  { id: 'fuel', label: 'Fuel', icon: Fuel },
+  { id: 'people', label: 'Dues', icon: Users },
   { id: 'wealth', label: 'Wealth', icon: TrendingUp },
 ];
 
@@ -52,9 +52,9 @@ export function AppShell({
         className="w-full max-w-[460px] min-h-screen flex flex-col relative shadow-2xl"
         style={{ background: 'var(--bg)' }}
       >
-        {/* Sticky Mobile App Bar */}
+        {/* Compact Sticky Top Bar */}
         <header
-          className="sticky top-0 z-30 flex items-center justify-between px-4 pb-2.5 safe-top border-b backdrop-blur-md"
+          className="sticky top-0 z-30 flex items-center justify-between px-4 pb-2 safe-top border-b backdrop-blur-md"
           style={{
             background: darkMode ? 'rgba(7, 11, 20, 0.88)' : 'rgba(244, 246, 251, 0.88)',
             borderColor: 'var(--border)',
@@ -63,16 +63,16 @@ export function AppShell({
           <button
             type="button"
             onClick={() => onTabChange('today')}
-            className="flex items-center gap-2.5 active:scale-95 transition"
+            className="flex items-center gap-2 active:scale-95 transition"
           >
             <div
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-white font-bold text-xs shadow-sm"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-white font-bold text-[11px] shadow-sm"
               style={{ background: 'var(--accent)' }}
             >
               FC
             </div>
             <div className="text-left leading-tight">
-              <div className="text-sm font-semibold">FinCenter</div>
+              <div className="text-xs font-semibold">FinCenter</div>
               <div className="flex items-center gap-1 text-[10px] text-muted">
                 <span
                   className="inline-block h-1.5 w-1.5 rounded-full"
@@ -86,39 +86,39 @@ export function AppShell({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => onTabChange('emis')}
-              className="flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95"
+              onClick={() => onTabChange('fuel')}
+              className="flex h-8 w-8 items-center justify-center rounded-full transition active:scale-95"
               style={{
-                background: activeTab === 'emis' ? 'var(--accent-soft)' : 'var(--surface-muted)',
-                color: activeTab === 'emis' ? 'var(--accent)' : 'var(--text)',
+                background: activeTab === 'fuel' ? 'var(--ok-soft)' : 'var(--surface-muted)',
+                color: activeTab === 'fuel' ? 'var(--ok)' : 'var(--text)',
               }}
-              aria-label="EMIs & Loans"
-              title="EMIs & Loans"
+              aria-label="Fuel & Mileage"
+              title="Fuel & Mileage"
             >
-              <CalendarClock className="h-4 w-4" />
+              <Fuel className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={onToggleTheme}
-              className="surface-muted flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95"
+              className="surface-muted flex h-8 w-8 items-center justify-center rounded-full transition active:scale-95"
               aria-label="Toggle theme"
             >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
             <button
               type="button"
               onClick={() => onTabChange('settings')}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95"
+              className="relative flex h-8 w-8 items-center justify-center rounded-full transition active:scale-95"
               style={{
                 background: activeTab === 'settings' ? 'var(--accent-soft)' : 'var(--surface-muted)',
                 color: activeTab === 'settings' ? 'var(--accent)' : 'var(--text)',
               }}
               aria-label="Settings"
             >
-              <Settings className="h-4 w-4" />
+              <Settings className="h-3.5 w-3.5" />
               {reconciliationBadge > 0 && (
                 <span
-                  className="absolute -top-0.5 -right-0.5 h-4 min-w-4 rounded-full px-1 text-[9px] font-bold flex items-center justify-center text-white"
+                  className="absolute -top-0.5 -right-0.5 h-3.5 min-w-3.5 rounded-full px-1 text-[9px] font-bold flex items-center justify-center text-white"
                   style={{ background: 'var(--warn)' }}
                 >
                   {reconciliationBadge}
@@ -129,13 +129,13 @@ export function AppShell({
         </header>
 
         {/* Scrollable Content */}
-        <main className="flex-1 px-4 pt-4 pb-28">{children}</main>
+        <main className="flex-1 px-3.5 pt-3.5 pb-24">{children}</main>
 
-        {/* Native One-Thumb Bottom Dock with Center Quick-Add */}
+        {/* Bottom Dock: Today · EMIs · + · Dues · Wealth */}
         <nav
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[460px] border-t px-2 pt-1.5 safe-bottom backdrop-blur-xl"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[460px] border-t px-2 pt-1 safe-bottom backdrop-blur-xl"
           style={{
-            background: darkMode ? 'rgba(16, 24, 43, 0.92)' : 'rgba(255, 255, 255, 0.92)',
+            background: darkMode ? 'rgba(16, 24, 43, 0.94)' : 'rgba(255, 255, 255, 0.94)',
             borderColor: 'var(--border)',
           }}
         >
@@ -147,14 +147,14 @@ export function AppShell({
                   key={id}
                   type="button"
                   onClick={() => onTabChange(id)}
-                  className="flex flex-col items-center gap-0.5 py-1.5 active:scale-95 transition"
+                  className="flex flex-col items-center gap-0.5 py-1 active:scale-95 transition"
                   style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
                 >
                   <span
-                    className="flex h-7 w-11 items-center justify-center rounded-full transition"
+                    className="flex h-6 w-10 items-center justify-center rounded-full transition"
                     style={{ background: active ? 'var(--accent-soft)' : 'transparent' }}
                   >
-                    <Icon className="h-[18px] w-[18px]" />
+                    <Icon className="h-[17px] w-[17px]" />
                   </span>
                   <span className="text-[10px] font-semibold">{label}</span>
                 </button>
@@ -165,14 +165,14 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onOpenQuickAdd}
-                className="flex h-12 w-12 -mt-5 items-center justify-center rounded-2xl text-white shadow-lg transition active:scale-90"
+                className="flex h-11 w-11 -mt-4 items-center justify-center rounded-2xl text-white shadow-lg transition active:scale-90"
                 style={{
                   background: 'var(--accent)',
                   boxShadow: '0 8px 20px -6px rgba(79, 70, 229, 0.6)',
                 }}
                 aria-label="Quick Add"
               >
-                <Plus className="h-6 w-6" />
+                <Plus className="h-5 w-5" />
               </button>
             </div>
 
@@ -183,14 +183,14 @@ export function AppShell({
                   key={id}
                   type="button"
                   onClick={() => onTabChange(id)}
-                  className="flex flex-col items-center gap-0.5 py-1.5 active:scale-95 transition"
+                  className="flex flex-col items-center gap-0.5 py-1 active:scale-95 transition"
                   style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
                 >
                   <span
-                    className="flex h-7 w-11 items-center justify-center rounded-full transition"
+                    className="flex h-6 w-10 items-center justify-center rounded-full transition"
                     style={{ background: active ? 'var(--accent-soft)' : 'transparent' }}
                   >
-                    <Icon className="h-[18px] w-[18px]" />
+                    <Icon className="h-[17px] w-[17px]" />
                   </span>
                   <span className="text-[10px] font-semibold">{label}</span>
                 </button>

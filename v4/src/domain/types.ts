@@ -147,6 +147,12 @@ export interface V4OverlayState {
   obligations: Obligation[];
   /** Custom fuel logs added in v4 shadow store */
   fuelLogs: FuelLog[];
+  /** Custom or edited salary slips added via app */
+  salaryRecords?: SalaryRecord[];
+  /** Soft-deleted salary record IDs (for legacy salary entries removed by user) */
+  deletedSalaryIds?: string[];
+  /** Soft-deleted fuel record IDs */
+  deletedFuelIds?: string[];
   /** Resolved reconciliation decisions keyed by ReconciliationItem.id */
   reconciliationDecisions: Record<string, ReconciliationResolution>;
   /** Dismissed/settled legacy obligation IDs mapped to total shadow-paid amount */

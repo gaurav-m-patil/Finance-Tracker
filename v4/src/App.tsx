@@ -3,6 +3,7 @@ import { AppShell, type NavTab } from './components/AppShell';
 import { PaymentSheet } from './components/PaymentSheet';
 import { PinLockScreen } from './components/PinLockScreen';
 import { QuickAddSheet, type QuickAddMode } from './components/QuickAddSheet';
+import { SalarySheet } from './components/SalarySheet';
 import { UndoToast, type ToastNotice } from './components/UndoToast';
 import {
   saveV4Overlay,
@@ -18,6 +19,7 @@ import { buildUnifiedViewModel } from './domain/selectors';
 import type {
   LegacySnapshot,
   ReconciliationResolution,
+  SalaryRecord,
   Transaction,
   V4OverlayState,
 } from './domain/types';
@@ -59,6 +61,8 @@ export function App() {
 
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddMode, setQuickAddMode] = useState<QuickAddMode>('expense');
+  const [salarySheetOpen, setSalarySheetOpen] = useState(false);
+  const [editingSalary, setEditingSalary] = useState<SalaryRecord | null>(null);
   const [paymentModal, setPaymentModal] = useState<{
     open: boolean;
     name: string;
@@ -120,7 +124,7 @@ export function App() {
     isDone: boolean;
   }) => {
     const tx: Transaction = {
-      id: `v4_exp_${Date.now()}`,
+      id: `exp_${Date.now()}`,
       type: 'expense',
       amount: payload.amount,
       date: payload.date,
@@ -163,7 +167,7 @@ export function App() {
       ...overlay,
       obligations: [
         {
-          id: `v4_obl_${Date.now()}`,
+          id: `obl_${Date.now()}`,
           kind: payload.kind,
           title: payload.title,
           normalizedTitle: normalizedName || payload.title.toLowerCase(),
@@ -184,6 +188,40 @@ export function App() {
     showToast(`Added ${payload.title}`, () => commitOverlay(prev));
   };
 
+  const handleEditEmi = (
+    emiId: string,
+    patch: { title: string; monthlyAmount: number; dueDay: number; startMonth: string }
+  ) => {
+    const prev = overlay;
+    const { normalizedName } = normalizeCounterpartyName(patch.title);
+    commitOverlay({
+      ...overlay,
+      obligations: overlay.obligations.map((o) =>
+        o.id === emiId
+          ? {
+              ...o,
+              title: patch.title,
+              normalizedTitle: normalizedName || patch.title.toLowerCase(),
+              principalAmount: patch.monthlyAmount,
+              monthlyAmount: patch.monthlyAmount,
+              dueDay: patch.dueDay,
+              startMonth: patch.startMonth,
+            }
+          : o
+      ),
+    });
+    showToast(`Updated ${patch.title}`, () => commitOverlay(prev));
+  };
+
+  const handleDeleteEmi = (emiId: string) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      obligations: overlay.obligations.filter((o) => o.id !== emiId),
+    });
+    showToast('Loan deleted', () => commitOverlay(prev));
+  };
+
   const handleAddFuel = (payload: {
     date: string;
     odo: number;
@@ -191,13 +229,18 @@ export function App() {
     amount: number;
     rate: number;
   }) => {
+    const exists = vm.fuelAllTime.segments.some((s) => s.odo === payload.odo);
+    if (exists) {
+      showToast(`Odometer ${payload.odo} km already exists`);
+      return;
+    }
     const prev = overlay;
     commitOverlay({
       ...overlay,
       fuelLogs: [
         ...overlay.fuelLogs,
         {
-          id: `v4_fuel_${Date.now()}`,
+          id: `fuel_${Date.now()}`,
           isoMonth: payload.date.slice(0, 7),
           dateRaw: payload.date,
           isoDate: payload.date,
@@ -214,10 +257,20 @@ export function App() {
     showToast('Fuel entry saved', () => commitOverlay(prev));
   };
 
+  const handleDeleteFuel = (fuelId: string) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      fuelLogs: overlay.fuelLogs.filter((f) => f.id !== fuelId),
+      deletedFuelIds: [...(overlay.deletedFuelIds ?? []), fuelId],
+    });
+    showToast('Fuel entry deleted', () => commitOverlay(prev));
+  };
+
   const handleConfirmPayment = (amount: number, date: string, notes: string) => {
     const prev = overlay;
     const tx: Transaction = {
-      id: `v4_pay_${Date.now()}`,
+      id: `pay_${Date.now()}`,
       type: paymentModal.direction,
       amount,
       date,
@@ -233,6 +286,60 @@ export function App() {
     showToast(`Logged ₹${Math.round(amount).toLocaleString('en-IN')} for ${paymentModal.name}`, () =>
       commitOverlay(prev)
     );
+  };
+
+  const handleEditDueEntry = (
+    entryId: string,
+    _source: 'legacy' | 'v4',
+    kind: 'borrowed' | 'lent' | 'repaid_out' | 'repaid_in',
+    patch: { title: string; amount: number }
+  ) => {
+    const prev = overlay;
+    if (kind === 'borrowed' || kind === 'lent') {
+      const { normalizedName } = normalizeCounterpartyName(patch.title);
+      commitOverlay({
+        ...overlay,
+        obligations: overlay.obligations.map((o) =>
+          o.id === entryId
+            ? {
+                ...o,
+                title: patch.title,
+                normalizedTitle: normalizedName || patch.title.toLowerCase(),
+                principalAmount: patch.amount,
+              }
+            : o
+        ),
+      });
+    } else {
+      commitOverlay({
+        ...overlay,
+        transactions: overlay.transactions.map((t) =>
+          t.id === entryId ? { ...t, title: patch.title, amount: patch.amount } : t
+        ),
+      });
+    }
+    showToast('Entry updated', () => commitOverlay(prev));
+  };
+
+  const handleDeleteDueEntry = (
+    entryId: string,
+    kind: 'borrowed' | 'lent' | 'repaid_out' | 'repaid_in'
+  ) => {
+    const prev = overlay;
+    if (kind === 'borrowed' || kind === 'lent') {
+      commitOverlay({
+        ...overlay,
+        obligations: overlay.obligations.filter((o) => o.id !== entryId),
+      });
+    } else {
+      commitOverlay({
+        ...overlay,
+        transactions: overlay.transactions.map((t) =>
+          t.id === entryId ? { ...t, deletedAt: new Date().toISOString() } : t
+        ),
+      });
+    }
+    showToast('Entry deleted', () => commitOverlay(prev));
   };
 
   const handleToggleEmiInstallmentPaid = (
@@ -294,6 +401,12 @@ export function App() {
     showToast(`Cleared ${unpaid.length} EMIs for ${emi.title}`, () => commitOverlay(prev));
   };
 
+  const handlePayEmiFromQueue = (obligationId: string) => {
+    const emi = vm.emis.find((e) => e.id === obligationId);
+    if (!emi) return;
+    handlePayAllEmiDue(emi);
+  };
+
   const handleCloseLoan = (emiId: string, closedMonth: string) => {
     const prev = overlay;
     commitOverlay({
@@ -302,7 +415,7 @@ export function App() {
         o.id === emiId ? { ...o, status: 'closed', closedMonth } : o
       ),
     });
-    showToast('Loan closed — stops from next month', () => commitOverlay(prev));
+    showToast('Loan closed — stops next month', () => commitOverlay(prev));
   };
 
   const handleReopenLoan = (emiId: string) => {
@@ -314,6 +427,29 @@ export function App() {
       ),
     });
     showToast('Loan reopened', () => commitOverlay(prev));
+  };
+
+  const handleSaveSalary = (record: SalaryRecord) => {
+    const prev = overlay;
+    const existing = overlay.salaryRecords ?? [];
+    const filtered = existing.filter((s) => s.isoMonth !== record.isoMonth && s.id !== record.id);
+    const undeleted = (overlay.deletedSalaryIds ?? []).filter((id) => id !== record.id);
+    commitOverlay({
+      ...overlay,
+      salaryRecords: [record, ...filtered],
+      deletedSalaryIds: undeleted,
+    });
+    showToast(`Saved salary for ${record.monthYear}`, () => commitOverlay(prev));
+  };
+
+  const handleDeleteSalary = (id: string) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      salaryRecords: (overlay.salaryRecords ?? []).filter((s) => s.id !== id),
+      deletedSalaryIds: [...(overlay.deletedSalaryIds ?? []), id],
+    });
+    showToast('Salary slip removed', () => commitOverlay(prev));
   };
 
   const handleResolveReconciliation = (
@@ -333,9 +469,9 @@ export function App() {
   const handleExportBackup = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      version: '4.0.0',
+      version: '4.1.0',
       legacySnapshot: legacy,
-      v4Overlay: overlay,
+      overlay,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -345,6 +481,23 @@ export function App() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('JSON backup exported');
+  };
+
+  const handleImportBackup = async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { overlay?: V4OverlayState; v4Overlay?: V4OverlayState };
+      const restored = parsed.overlay ?? parsed.v4Overlay;
+      if (!restored || !Array.isArray(restored.transactions) || !Array.isArray(restored.obligations)) {
+        showToast('Invalid backup file format');
+        return;
+      }
+      const prev = overlay;
+      commitOverlay({ ...DEFAULT_OVERLAY_STATE, ...restored });
+      showToast('Backup restored successfully', () => commitOverlay(prev));
+    } catch {
+      showToast('Could not read JSON backup');
+    }
   };
 
   if (!unlocked) {
@@ -371,16 +524,7 @@ export function App() {
           onSettlePerson={(name, direction, amount) =>
             setPaymentModal({ open: true, name, direction, suggestedAmount: amount })
           }
-        />
-      )}
-      {activeTab === 'people' && (
-        <PeopleView
-          people={vm.people}
-          totalBorrowed={vm.totalBorrowedPending}
-          totalLent={vm.totalLentPending}
-          onLogPayment={(name, direction, suggestedAmount) =>
-            setPaymentModal({ open: true, name, direction, suggestedAmount })
-          }
+          onPayEmiFromQueue={handlePayEmiFromQueue}
         />
       )}
       {activeTab === 'emis' && (
@@ -398,8 +542,22 @@ export function App() {
           }}
           onToggleInstallmentPaid={handleToggleEmiInstallmentPaid}
           onPayAllDue={handlePayAllEmiDue}
+          onEditEmi={handleEditEmi}
+          onDeleteEmi={handleDeleteEmi}
           onCloseLoan={handleCloseLoan}
           onReopenLoan={handleReopenLoan}
+        />
+      )}
+      {activeTab === 'people' && (
+        <PeopleView
+          people={vm.people}
+          totalBorrowed={vm.totalBorrowedPending}
+          totalLent={vm.totalLentPending}
+          onLogPayment={(name, direction, suggestedAmount) =>
+            setPaymentModal({ open: true, name, direction, suggestedAmount })
+          }
+          onEditEntry={handleEditDueEntry}
+          onDeleteEntry={handleDeleteDueEntry}
         />
       )}
       {activeTab === 'fuel' && (
@@ -409,6 +567,7 @@ export function App() {
             setQuickAddMode('fuel');
             setQuickAddOpen(true);
           }}
+          onDeleteFuel={handleDeleteFuel}
         />
       )}
       {activeTab === 'cashflow' && (
@@ -422,7 +581,20 @@ export function App() {
           }}
         />
       )}
-      {activeTab === 'wealth' && <WealthView vm={vm} />}
+      {activeTab === 'wealth' && (
+        <WealthView
+          vm={vm}
+          onAddSalary={() => {
+            setEditingSalary(null);
+            setSalarySheetOpen(true);
+          }}
+          onEditSalary={(record) => {
+            setEditingSalary(record);
+            setSalarySheetOpen(true);
+          }}
+          onDeleteSalary={handleDeleteSalary}
+        />
+      )}
       {activeTab === 'settings' && (
         <SettingsView
           vm={vm}
@@ -435,6 +607,7 @@ export function App() {
           }
           onResolveReconciliation={handleResolveReconciliation}
           onExportBackup={handleExportBackup}
+          onImportBackup={handleImportBackup}
           onUpdateBudget={(plannedMonthlyVariableBudget) =>
             commitOverlay({ ...overlay, plannedMonthlyVariableBudget })
           }
@@ -450,6 +623,14 @@ export function App() {
         onAddExpense={handleAddExpense}
         onAddObligation={handleAddObligation}
         onAddFuel={handleAddFuel}
+      />
+
+      <SalarySheet
+        open={salarySheetOpen}
+        initialRecord={editingSalary}
+        latestRecord={vm.allSalaryRecords[0] ?? null}
+        onClose={() => setSalarySheetOpen(false)}
+        onSave={handleSaveSalary}
       />
 
       <PaymentSheet

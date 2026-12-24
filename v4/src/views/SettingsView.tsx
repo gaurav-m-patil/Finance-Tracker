@@ -7,6 +7,7 @@ import {
   Lock,
   ShieldCheck,
   Unlock,
+  Upload,
 } from 'lucide-react';
 import { disablePin, isPinEnabled, setPin } from '../data/pinAuth';
 import type { SyncStatus } from '../data/firebase';
@@ -23,6 +24,7 @@ interface Props {
   onToggleArchivedObligations: (hide: boolean) => void;
   onResolveReconciliation: (itemId: string, resolution: ReconciliationResolution) => void;
   onExportBackup: () => void;
+  onImportBackup: (file: File) => void;
   onUpdateBudget: (amount: number) => void;
   onNotify: (msg: string) => void;
 }
@@ -36,6 +38,7 @@ export function SettingsView({
   onToggleArchivedObligations,
   onResolveReconciliation,
   onExportBackup,
+  onImportBackup,
   onUpdateBudget,
   onNotify,
 }: Props) {
@@ -303,14 +306,30 @@ export function SettingsView({
             <div className="font-semibold mt-0.5">{lastSync}</div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onExportBackup}
-          className="surface-muted w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold hover:opacity-80 transition"
-        >
-          <Download className="h-4 w-4" />
-          Export Full JSON Snapshot Backup
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onExportBackup}
+            className="surface-muted flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold hover:opacity-80 transition"
+          >
+            <Download className="h-4 w-4" />
+            Export JSON
+          </button>
+          <label className="surface-muted flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold hover:opacity-80 transition cursor-pointer">
+            <Upload className="h-4 w-4" />
+            Import JSON
+            <input
+              type="file"
+              accept="application/json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onImportBackup(file);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
       </section>
     </div>
   );

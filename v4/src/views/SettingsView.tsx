@@ -1,0 +1,286 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  Lock,
+  ShieldCheck,
+  Unlock,
+} from 'lucide-react';
+import { disablePin, isPinEnabled, setPin } from '../data/pinAuth';
+import { LEGACY_COLLECTION, V4_OVERLAY_COLLECTION, type SyncStatus } from '../data/firebase';
+import { formatINR } from '../domain/financeMath';
+import type { ReconciliationResolution } from '../domain/types';
+import type { UnifiedViewModel } from '../domain/selectors';
+
+interface Props {
+  vm: UnifiedViewModel;
+  syncStatus: SyncStatus;
+  lastSync: string;
+  detectedSchema: string;
+  rawDocCount: number;
+  onResolveReconciliation: (itemId: string, resolution: ReconciliationResolution) => void;
+  onExportBackup: () => void;
+  onUpdateBudget: (amount: number) => void;
+  onNotify: (msg: string) => void;
+}
+
+export function SettingsView({
+  vm,
+  syncStatus,
+  lastSync,
+  detectedSchema,
+  rawDocCount,
+  onResolveReconciliation,
+  onExportBackup,
+  onUpdateBudget,
+  onNotify,
+}: Props) {
+  const [pinActive, setPinActive] = useState(isPinEnabled());
+  const [newPin, setNewPin] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [budgetInput, setBudgetInput] = useState(String(vm.plannedVariableBudget));
+
+  const handleSavePin = async () => {
+    setPinError('');
+    try {
+      await setPin(newPin);
+      setPinActive(true);
+      setNewPin('');
+      onNotify('Local PIN lock enabled');
+    } catch (e) {
+      setPinError(e instanceof Error ? e.message : 'Invalid PIN');
+    }
+  };
+
+  const handleDisablePin = () => {
+    disablePin();
+    setPinActive(false);
+    onNotify('Local PIN lock disabled');
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-xs font-medium uppercase tracking-wider text-muted">
+          Safety, Reconciliation &amp; Controls
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight mt-0.5">Settings</h1>
+      </div>
+
+      {/* Zero-Data-Loss Reconciliation Review */}
+      <section className="card p-5">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" style={{ color: 'var(--warn)' }} />
+              Reconciliation Review
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Legacy split &quot;Repaid:&quot; rows and mismatches flagged for your manual decision. Nothing is auto-merged or deleted.
+            </p>
+          </div>
+          <span
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold shrink-0"
+            style={{
+              background:
+                vm.pendingReconciliationCount > 0 ? 'var(--warn-soft)' : 'var(--ok-soft)',
+              color: vm.pendingReconciliationCount > 0 ? 'var(--warn)' : 'var(--ok)',
+            }}
+          >
+            {vm.pendingReconciliationCount} pending
+          </span>
+        </div>
+
+        {vm.reconciliation.length === 0 ? (
+          <div className="py-4 text-xs text-muted flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            All legacy obligations look clean and consistent.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {vm.reconciliation.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl p-4"
+                style={{ background: 'var(--surface-muted)', border: '1px solid var(--border)' }}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-semibold">{item.personName}</span>
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase"
+                        style={{
+                          background:
+                            item.severity === 'high' ? 'var(--danger-soft)' : 'var(--warn-soft)',
+                          color: item.severity === 'high' ? 'var(--danger)' : 'var(--warn)',
+                        }}
+                      >
+                        {item.issueType.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted mt-1">{item.summary}</p>
+                    <div className="mt-2 flex gap-4 text-[11px] tabular text-muted">
+                      <span>Debt: {formatINR(item.debtTotal)}</span>
+                      <span>Repaid: {formatINR(item.repaymentTotal)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      ['merged', 'Confirm One Relationship'],
+                      ['kept_separate', 'Keep Separate'],
+                      ['confirmed_as_is', 'Mark Reviewed'],
+                    ] as const
+                  ).map(([res, label]) => {
+                    const selected = item.resolution === res;
+                    return (
+                      <button
+                        key={res}
+                        type="button"
+                        onClick={() => onResolveReconciliation(item.id, res)}
+                        className="rounded-lg px-3 py-1.5 text-xs font-medium transition"
+                        style={{
+                          background: selected ? 'var(--accent)' : 'var(--surface)',
+                          color: selected ? '#fff' : 'var(--text)',
+                          border: '1px solid var(--border)',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Planned Monthly Budget */}
+      <section className="card p-5">
+        <h2 className="text-sm font-semibold mb-1">Monthly Variable Spend Target</h2>
+        <p className="text-xs text-muted mb-3">
+          Used in the Safe-to-Spend hero calculation for Home + Misc spending.
+        </p>
+        <div className="flex gap-2">
+          <input
+            type="number"
+            value={budgetInput}
+            onChange={(e) => setBudgetInput(e.target.value)}
+            className="surface-muted flex-1 rounded-xl px-3.5 py-2 text-sm font-semibold tabular outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const val = parseFloat(budgetInput);
+              if (Number.isFinite(val) && val >= 0) {
+                onUpdateBudget(val);
+                onNotify('Monthly target updated');
+              }
+            }}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-white"
+            style={{ background: 'var(--accent)' }}
+          >
+            Save
+          </button>
+        </div>
+      </section>
+
+      {/* Local PIN Lock */}
+      <section className="card p-5">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              {pinActive ? (
+                <Lock className="h-4 w-4 text-emerald-500" />
+              ) : (
+                <Unlock className="h-4 w-4 text-muted" />
+              )}
+              Local PIN Lock
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Protects this UI on your device with a salted SHA-256 PIN hash.
+            </p>
+          </div>
+          {pinActive && (
+            <button
+              type="button"
+              onClick={handleDisablePin}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium"
+              style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}
+            >
+              Disable
+            </button>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            value={newPin}
+            onChange={(e) => {
+              setNewPin(e.target.value.replace(/\D/g, ''));
+              setPinError('');
+            }}
+            placeholder={pinActive ? 'Enter new 4–6 digit PIN' : 'Set 4–6 digit PIN'}
+            className="surface-muted flex-1 rounded-xl px-3.5 py-2 text-sm tabular outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleSavePin}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-white"
+            style={{ background: 'var(--accent)' }}
+          >
+            {pinActive ? 'Change' : 'Enable'}
+          </button>
+        </div>
+        {pinError && (
+          <p className="mt-2 text-xs" style={{ color: 'var(--danger)' }}>
+            {pinError}
+          </p>
+        )}
+      </section>
+
+      {/* Data Safety & Export */}
+      <section className="card p-5 space-y-3">
+        <h2 className="text-sm font-semibold flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-emerald-500" />
+          Data Safety &amp; Sync Status
+        </h2>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="surface-muted rounded-xl p-3">
+            <div className="text-muted">Legacy Source (Read-Only)</div>
+            <div className="font-semibold mt-0.5">{LEGACY_COLLECTION}</div>
+          </div>
+          <div className="surface-muted rounded-xl p-3">
+            <div className="text-muted">v4 Shadow Store</div>
+            <div className="font-semibold mt-0.5">{V4_OVERLAY_COLLECTION}</div>
+          </div>
+          <div className="surface-muted rounded-xl p-3">
+            <div className="text-muted">Sync / Schema</div>
+            <div className="font-semibold mt-0.5 capitalize">
+              {syncStatus} · {detectedSchema} ({rawDocCount} docs)
+            </div>
+          </div>
+          <div className="surface-muted rounded-xl p-3">
+            <div className="text-muted">Last Refresh</div>
+            <div className="font-semibold mt-0.5">{lastSync}</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onExportBackup}
+          className="surface-muted w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold hover:opacity-80 transition"
+        >
+          <Download className="h-4 w-4" />
+          Export Full JSON Snapshot Backup
+        </button>
+      </section>
+    </div>
+  );
+}

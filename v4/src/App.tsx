@@ -1,0 +1,365 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AppShell, type NavTab } from './components/AppShell';
+import { PaymentSheet } from './components/PaymentSheet';
+import { PinLockScreen } from './components/PinLockScreen';
+import { QuickAddSheet, type QuickAddMode } from './components/QuickAddSheet';
+import { UndoToast, type ToastNotice } from './components/UndoToast';
+import {
+  saveV4Overlay,
+  subscribeLegacyReadOnly,
+  subscribeV4Overlay,
+  type SyncStatus,
+} from './data/firebase';
+import { DEFAULT_OVERLAY_STATE } from './data/localCache';
+import { isPinEnabled } from './data/pinAuth';
+import { normalizeCounterpartyName } from './domain/legacyAdapter';
+import { buildUnifiedViewModel } from './domain/selectors';
+import type {
+  LegacySnapshot,
+  ReconciliationResolution,
+  Transaction,
+  V4OverlayState,
+} from './domain/types';
+import { CashFlowView } from './views/CashFlowView';
+import { EmisView } from './views/EmisView';
+import { PeopleView } from './views/PeopleView';
+import { SettingsView } from './views/SettingsView';
+import { TodayView } from './views/TodayView';
+import { WealthView } from './views/WealthView';
+
+function getCurrentIsoMonth(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function App() {
+  const [unlocked, setUnlocked] = useState(!isPinEnabled());
+  const [activeTab, setActiveTab] = useState<NavTab>('today');
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      return localStorage.getItem('fincenter_v4_theme') !== 'light';
+    } catch {
+      return true;
+    }
+  });
+  const [currentMonth, setCurrentMonth] = useState(getCurrentIsoMonth);
+  const [legacy, setLegacy] = useState<LegacySnapshot>({
+    salary: [],
+    expenses: [],
+    obligations: [],
+    fuel: [],
+    rawDocCount: 0,
+    detectedSchema: 'empty',
+  });
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('connecting');
+  const [lastSync, setLastSync] = useState('Initializing...');
+  const [overlay, setOverlay] = useState<V4OverlayState>(DEFAULT_OVERLAY_STATE);
+
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickAddMode, setQuickAddMode] = useState<QuickAddMode>('expense');
+  const [paymentModal, setPaymentModal] = useState<{
+    open: boolean;
+    name: string;
+    direction: 'repayment_out' | 'repayment_in';
+    suggestedAmount: number;
+  }>({
+    open: false,
+    name: '',
+    direction: 'repayment_out',
+    suggestedAmount: 0,
+  });
+  const [toast, setToast] = useState<ToastNotice | null>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('fincenter_v4_theme', darkMode ? 'dark' : 'light');
+    } catch {
+      // ignore
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
+    const unsubLegacy = subscribeLegacyReadOnly((snap, status, ts) => {
+      setLegacy(snap);
+      setSyncStatus(status);
+      setLastSync(ts);
+    });
+    const unsubOverlay = subscribeV4Overlay(setOverlay);
+    return () => {
+      unsubLegacy();
+      unsubOverlay();
+    };
+  }, []);
+
+  const vm = useMemo(
+    () => buildUnifiedViewModel(legacy, overlay, currentMonth),
+    [legacy, overlay, currentMonth]
+  );
+
+  const showToast = (message: string, onUndo?: () => void) => {
+    const id = Date.now();
+    setToast({ id, message, onUndo });
+    setTimeout(() => {
+      setToast((curr) => (curr && curr.id === id ? null : curr));
+    }, 4000);
+  };
+
+  const commitOverlay = (next: V4OverlayState) => {
+    setOverlay(next);
+    void saveV4Overlay(next);
+  };
+
+  const handleAddExpense = (payload: {
+    title: string;
+    amount: number;
+    category: 'Home' | 'Misc';
+    date: string;
+    isDone: boolean;
+  }) => {
+    const tx: Transaction = {
+      id: `v4_exp_${Date.now()}`,
+      type: 'expense',
+      amount: payload.amount,
+      date: payload.date,
+      month: payload.date.slice(0, 7),
+      category: payload.category,
+      title: payload.title,
+      isDone: payload.isDone,
+      origin: 'v4',
+      createdAt: new Date().toISOString(),
+    };
+    const prev = overlay;
+    commitOverlay({ ...overlay, transactions: [tx, ...overlay.transactions] });
+    showToast(`Added ${payload.title}`, () => commitOverlay(prev));
+  };
+
+  const handleDeleteExpense = (txId: string) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      transactions: overlay.transactions.map((t) =>
+        t.id === txId ? { ...t, deletedAt: new Date().toISOString() } : t
+      ),
+    });
+    showToast('Expense removed', () => commitOverlay(prev));
+  };
+
+  const handleAddObligation = (payload: {
+    kind: 'emi' | 'borrowed' | 'lent';
+    title: string;
+    amount: number;
+    dueDay: number;
+    totalInstallments?: number;
+    paidInstallments?: number;
+    startMonth: string;
+    note?: string;
+  }) => {
+    const { normalizedName } = normalizeCounterpartyName(payload.title);
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      obligations: [
+        {
+          id: `v4_obl_${Date.now()}`,
+          kind: payload.kind,
+          title: payload.title,
+          normalizedTitle: normalizedName || payload.title.toLowerCase(),
+          principalAmount: payload.amount,
+          monthlyAmount: payload.kind === 'emi' ? payload.amount : undefined,
+          totalInstallments: payload.totalInstallments,
+          paidInstallments: payload.paidInstallments ?? 0,
+          startMonth: payload.startMonth,
+          dueDay: payload.dueDay,
+          status: 'active',
+          origin: 'v4',
+          legacyRefIds: [],
+          note: payload.note,
+        },
+        ...overlay.obligations,
+      ],
+    });
+    showToast(`Added ${payload.title}`, () => commitOverlay(prev));
+  };
+
+  const handleAddFuel = (payload: {
+    date: string;
+    odo: number;
+    fTrip: number;
+    amount: number;
+    rate: number;
+  }) => {
+    const prev = overlay;
+    commitOverlay({
+      ...overlay,
+      fuelLogs: [
+        ...overlay.fuelLogs,
+        {
+          id: `v4_fuel_${Date.now()}`,
+          isoMonth: payload.date.slice(0, 7),
+          dateRaw: payload.date,
+          isoDate: payload.date,
+          odo: payload.odo,
+          fTrip: payload.fTrip,
+          trueReserveOdo: payload.odo - payload.fTrip,
+          amount: payload.amount,
+          rate: payload.rate,
+          liters: Number((payload.amount / payload.rate).toFixed(2)),
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    });
+    showToast('Fuel entry saved', () => commitOverlay(prev));
+  };
+
+  const handleConfirmPayment = (amount: number, date: string, notes: string) => {
+    const prev = overlay;
+    const tx: Transaction = {
+      id: `v4_pay_${Date.now()}`,
+      type: paymentModal.direction,
+      amount,
+      date,
+      month: date.slice(0, 7),
+      category: paymentModal.direction === 'repayment_out' ? 'Borrowed' : 'Lent',
+      title: `Repaid: ${paymentModal.name}`,
+      isDone: true,
+      origin: 'v4',
+      notes,
+      createdAt: new Date().toISOString(),
+    };
+    commitOverlay({ ...overlay, transactions: [tx, ...overlay.transactions] });
+    showToast(`Logged ₹${Math.round(amount).toLocaleString('en-IN')} for ${paymentModal.name}`, () =>
+      commitOverlay(prev)
+    );
+  };
+
+  const handleResolveReconciliation = (
+    itemId: string,
+    resolution: ReconciliationResolution
+  ) => {
+    commitOverlay({
+      ...overlay,
+      reconciliationDecisions: {
+        ...overlay.reconciliationDecisions,
+        [itemId]: resolution,
+      },
+    });
+    showToast('Reconciliation decision saved');
+  };
+
+  const handleExportBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      version: '4.0.0',
+      legacySnapshot: legacy,
+      v4Overlay: overlay,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fincenter-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON backup exported');
+  };
+
+  if (!unlocked) {
+    return <PinLockScreen onUnlock={() => setUnlocked(true)} />;
+  }
+
+  return (
+    <AppShell
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      onOpenQuickAdd={() => {
+        setQuickAddMode('expense');
+        setQuickAddOpen(true);
+      }}
+      darkMode={darkMode}
+      onToggleTheme={() => setDarkMode((d) => !d)}
+      syncStatus={syncStatus}
+      reconciliationBadge={vm.pendingReconciliationCount}
+    >
+      {activeTab === 'today' && (
+        <TodayView
+          vm={vm}
+          onNavigate={setActiveTab}
+          onSettlePerson={(name, direction, amount) =>
+            setPaymentModal({ open: true, name, direction, suggestedAmount: amount })
+          }
+        />
+      )}
+      {activeTab === 'people' && (
+        <PeopleView
+          people={vm.people}
+          totalBorrowed={vm.totalBorrowedPending}
+          totalLent={vm.totalLentPending}
+          onLogPayment={(name, direction, suggestedAmount) =>
+            setPaymentModal({ open: true, name, direction, suggestedAmount })
+          }
+        />
+      )}
+      {activeTab === 'emis' && (
+        <EmisView
+          emis={vm.emis}
+          monthlyEmiTotal={vm.monthlyEmiTotal}
+          emiLoadRatioPct={vm.emiLoadRatioPct}
+          latestInHand={vm.salary.latestInHand}
+          onAddEmi={() => {
+            setQuickAddMode('emi');
+            setQuickAddOpen(true);
+          }}
+        />
+      )}
+      {activeTab === 'cashflow' && (
+        <CashFlowView
+          vm={vm}
+          onChangeMonth={setCurrentMonth}
+          onDeleteExpense={handleDeleteExpense}
+          onAddFuel={() => {
+            setQuickAddMode('fuel');
+            setQuickAddOpen(true);
+          }}
+        />
+      )}
+      {activeTab === 'wealth' && <WealthView vm={vm} />}
+      {activeTab === 'settings' && (
+        <SettingsView
+          vm={vm}
+          syncStatus={syncStatus}
+          lastSync={lastSync}
+          detectedSchema={legacy.detectedSchema}
+          rawDocCount={legacy.rawDocCount}
+          onResolveReconciliation={handleResolveReconciliation}
+          onExportBackup={handleExportBackup}
+          onUpdateBudget={(plannedMonthlyVariableBudget) =>
+            commitOverlay({ ...overlay, plannedMonthlyVariableBudget })
+          }
+          onNotify={(msg) => showToast(msg)}
+        />
+      )}
+
+      <QuickAddSheet
+        open={quickAddOpen}
+        initialMode={quickAddMode}
+        currentMonth={currentMonth}
+        onClose={() => setQuickAddOpen(false)}
+        onAddExpense={handleAddExpense}
+        onAddObligation={handleAddObligation}
+        onAddFuel={handleAddFuel}
+      />
+
+      <PaymentSheet
+        open={paymentModal.open}
+        title={paymentModal.name}
+        direction={paymentModal.direction}
+        suggestedAmount={paymentModal.suggestedAmount}
+        onClose={() => setPaymentModal((p) => ({ ...p, open: false }))}
+        onConfirm={handleConfirmPayment}
+      />
+
+      <UndoToast toast={toast} onDismiss={() => setToast(null)} />
+    </AppShell>
+  );
+}

@@ -273,9 +273,11 @@ export function App() {
       commitOverlay((curr) => ({
         ...curr,
         obligations: [removedObl, ...curr.obligations.filter((o) => o.id !== emiId)],
-        transactions: curr.transactions.map((t) =>
-          affectedTxIds.has(t.id) ? { ...t, deletedAt: undefined } : t
-        ),
+        transactions: curr.transactions.map((t) => {
+          if (!affectedTxIds.has(t.id)) return t;
+          const { deletedAt: _removed, ...rest } = t;
+          return rest;
+        }),
       }));
     });
   };

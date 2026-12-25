@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getLocalTodayIso } from '../src/domain/financeMath';
 import { buildUnifiedViewModel } from '../src/domain/selectors';
 import type { LegacySnapshot, V4OverlayState } from '../src/domain/types';
@@ -38,6 +38,10 @@ const baseOverlay: V4OverlayState = {
 };
 
 describe('selectors critical reliability fixes', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('keeps two loans with the same normalized title (C1: no map collision)', () => {
     const vm = buildUnifiedViewModel(
       emptyLegacy,
@@ -124,9 +128,60 @@ describe('selectors critical reliability fixes', () => {
     expect(decVm.emiLoadRatioPct).toBe(10); // true commitment 9000 / 90000
     expect(decVm.monthlyNetLeft).toBe(81000);
 
-    // Viewing future month should NOT flag as overdue
-    const futureVm = buildUnifiedViewModel(emptyLegacy, paidOverlay, '2099-01');
-    expect(futureVm.actionQueue.every((a) => a.urgency !== 'overdue' || a.dueLabel.includes('due'))).toBe(true);
+    // Clearing a prior month's installment in Dec counts as Dec cash outflow
+    const multiPaidOverlay: V4OverlayState = {
+      ...paidOverlay,
+      transactions: [
+        ...paidOverlay.transactions,
+        {
+          id: 'tx_nov_paid_in_dec',
+          type: 'emi_payment',
+          amount: 9000,
+          date: '2026-12-06',
+          month: '2026-11',
+          emiMonth: '2026-11',
+          category: 'EMI',
+          title: 'EMI Paid: Bike EMI',
+          obligationId: 'loan_paid',
+          isDone: true,
+          origin: 'v4',
+          createdAt: '2026-12-06T00:00:00Z',
+        },
+      ],
+    };
+    const decMultiVm = buildUnifiedViewModel(emptyLegacy, multiPaidOverlay, '2026-12');
+    expect(decMultiVm.monthlyEmiPaid).toBe(18000);
+    expect(decMultiVm.monthlyNetLeft).toBe(72000);
+  });
+
+  it('marks a loan starting in a future month as Upcoming (never Overdue)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 25, 10, 0, 0)); // Dec 25, 2026 local
+
+    const futureOverlay: V4OverlayState = {
+      ...baseOverlay,
+      obligations: [
+        {
+          id: 'loan_future',
+          kind: 'emi',
+          title: 'Future Loan',
+          normalizedTitle: 'future loan',
+          principalAmount: 5000,
+          monthlyAmount: 5000,
+          startMonth: '2027-01',
+          dueDay: 5,
+          status: 'active',
+          origin: 'v4',
+          legacyRefIds: [],
+        },
+      ],
+    };
+
+    const janVm = buildUnifiedViewModel(emptyLegacy, futureOverlay, '2027-01');
+    const item = janVm.actionQueue.find((a) => a.obligationId === 'loan_future');
+    expect(item).toBeDefined();
+    expect(item?.urgency).toBe('upcoming');
+    expect(item?.dueLabel).toBe('5th');
   });
 
   it('formats local date as YYYY-MM-DD (C2)', () => {

@@ -356,7 +356,9 @@ export function buildUnifiedViewModel(
 
   people.sort((a, b) => Math.abs(b.netYouOwe) - Math.abs(a.netYouOwe));
 
-  // Build EMI Models keyed strictly by unique ID (prevents duplicate-name overwrite)
+  // Build EMI Models:
+  // - Legacy archived EMIs deduplicate by normalizedTitle (legacy copied rows across months)
+  // - User-created v4 EMIs key strictly by unique obl.id (allows multiple same-name loans)
   const emiMap = new Map<string, Obligation>();
   for (const item of activeLegacyObligations) {
     if (item.category !== 'EMI' || item.amt <= 0) continue;
@@ -364,7 +366,7 @@ export function buildUnifiedViewModel(
     const key = info.cleanTitle.toLowerCase().trim();
     const dueMatch = item.dateRaw.match(/^(\d{1,2})/);
     const dueDay = dueMatch ? Math.min(31, Math.max(1, parseInt(dueMatch[1], 10))) : 5;
-    emiMap.set(item.id, {
+    emiMap.set(`legacy:${key}`, {
       id: item.id,
       kind: 'emi',
       title: info.cleanTitle,
@@ -393,8 +395,9 @@ export function buildUnifiedViewModel(
   const monthlyEmiTotal = emis.reduce((sum, e) => sum + e.totalDueAmount, 0);
   // True monthly commitment never drops to 0% after you pay bills
   const monthlyEmiCommitment = emis.reduce((sum, e) => sum + e.monthlyAmount, 0);
+  // Statement EMI outflow counts actual cash paid during currentMonth (keep emiMonth for settlement)
   const monthlyEmiPaid = overlay.transactions
-    .filter((t) => !t.deletedAt && t.type === 'emi_payment' && (t.emiMonth ?? t.month) === currentMonth)
+    .filter((t) => !t.deletedAt && t.type === 'emi_payment' && t.date.slice(0, 7) === currentMonth)
     .reduce((sum, t) => sum + t.amount, 0);
   const monthlyDuesPaid = overlay.transactions
     .filter((t) => !t.deletedAt && t.type === 'repayment_out' && t.month === currentMonth)

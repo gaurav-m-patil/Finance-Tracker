@@ -190,7 +190,12 @@ export function PeopleView({
 
       {/* Detail Bottom Sheet (Log Payment / Edit / Delete / Share) */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedId(null);
+          }}
+        >
           <div className="card w-full max-w-[460px] max-h-[88vh] overflow-y-auto rounded-b-none rounded-t-3xl px-5 pt-3 pb-7 safe-bottom shadow-2xl">
             <div
               className="mx-auto mb-3 h-1 w-10 rounded-full opacity-30"

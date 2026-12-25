@@ -145,17 +145,19 @@ export function subscribeV4Overlay(
   return () => unsub();
 }
 
-/** Writes ONLY to GP_FCC_v4_overlay — NEVER touches GP_FCC_finance */
-export async function saveV4Overlay(next: V4OverlayState): Promise<void> {
+/** Writes ONLY to GP_FCC_v4_overlay — NEVER touches GP_FCC_finance. Returns true if cloud write succeeded. */
+export async function saveV4Overlay(next: V4OverlayState): Promise<boolean> {
   const stamped: V4OverlayState = { ...next, updatedAt: new Date().toISOString() };
   saveCachedOverlay(stamped);
   const firestore = ensureFirestore();
-  if (!firestore) return;
+  if (!firestore) return false;
   try {
     await setDoc(doc(firestore, V4_OVERLAY_COLLECTION, V4_OVERLAY_DOC_ID), stamped, {
       merge: true,
     });
+    return true;
   } catch (err) {
-    console.warn('[FinCenter v4] Shadow cloud save queued/skipped:', err);
+    console.warn('[FinCenter] Cloud save queued/failed:', err);
+    return false;
   }
 }

@@ -439,6 +439,21 @@ export function formatINR(amount: number): string {
   return `${sign}₹${Math.round(Math.abs(amount)).toLocaleString('en-IN')}`;
 }
 
+/** Local timezone YYYY-MM-DD (avoids UTC off-by-one bug in IST +05:30) */
+export function getLocalTodayIso(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Local timezone YYYY-MM */
+export function getLocalCurrentMonth(date: Date = new Date()): IsoMonth {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
 export function formatOrdinalDay(day: number): string {
   const mod100 = day % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${day}th`;

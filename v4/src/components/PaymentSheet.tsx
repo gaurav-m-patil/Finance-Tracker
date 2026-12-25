@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { formatINR } from '../domain/financeMath';
+import { formatINR, getLocalTodayIso } from '../domain/financeMath';
 
 interface Props {
   open: boolean;
@@ -19,7 +19,7 @@ export function PaymentSheet({
   onClose,
   onConfirm,
 }: Props) {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getLocalTodayIso();
   const [amount, setAmount] = useState(suggestedAmount > 0 ? String(suggestedAmount) : '');
   const [date, setDate] = useState(todayIso);
   const [notes, setNotes] = useState('');
@@ -28,7 +28,7 @@ export function PaymentSheet({
   useEffect(() => {
     if (open) {
       setAmount(suggestedAmount > 0 ? String(suggestedAmount) : '');
-      setDate(new Date().toISOString().slice(0, 10));
+      setDate(getLocalTodayIso());
       setNotes('');
       setError('');
     }
@@ -48,7 +48,12 @@ export function PaymentSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="card w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-b-none rounded-t-3xl px-5 pt-3 pb-7 safe-bottom shadow-2xl">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full opacity-30" style={{ background: 'var(--text-muted)' }} />
         <div className="flex items-center justify-between mb-4">

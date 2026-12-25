@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Fuel,
+  Info,
   Wallet,
 } from 'lucide-react';
 import { formatINR, formatMonthShort } from '../domain/financeMath';
@@ -20,6 +21,7 @@ interface Props {
 
 export function TodayView({ vm, onNavigate, onSettlePerson, onPayEmiFromQueue }: Props) {
   const [showAllQueue, setShowAllQueue] = useState(false);
+  const [showFormula, setShowFormula] = useState(false);
   const safePositive = vm.safeToSpend >= 0;
   const visibleQueue = showAllQueue ? vm.actionQueue : vm.actionQueue.slice(0, 6);
 
@@ -35,11 +37,26 @@ export function TodayView({ vm, onNavigate, onSettlePerson, onPayEmiFromQueue }:
         }}
       >
         <div className="flex items-center justify-between text-[11px] text-white/80">
-          <span>Safe to Spend · {formatMonthShort(vm.currentMonth)}</span>
+          <button
+            type="button"
+            onClick={() => setShowFormula((f) => !f)}
+            className="inline-flex items-center gap-1 hover:text-white transition"
+          >
+            <span>Safe to Spend · {formatMonthShort(vm.currentMonth)}</span>
+            <Info className="h-3.5 w-3.5 opacity-85" />
+          </button>
           <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold tabular">
             {vm.emiLoadRatioPct}% EMI load
           </span>
         </div>
+        {showFormula && (
+          <div className="mt-2 rounded-xl bg-black/20 px-3 py-2 text-[11px] text-white/90 tabular leading-relaxed">
+            In-Hand <strong>{formatINR(vm.salary.latestInHand)}</strong> − EMIs Due{' '}
+            <strong>{formatINR(vm.monthlyEmiTotal)}</strong> − Spend/Budget{' '}
+            <strong>{formatINR(Math.max(vm.monthlyVariableSpent, vm.plannedVariableBudget))}</strong>{' '}
+            = <strong>{formatINR(vm.safeToSpend)}</strong>
+          </div>
+        )}
         <div className="mt-1 flex items-baseline justify-between gap-2">
           <span className="text-3xl font-bold tracking-tight tabular">
             {formatINR(vm.safeToSpend)}
@@ -82,6 +99,41 @@ export function TodayView({ vm, onNavigate, onSettlePerson, onPayEmiFromQueue }:
           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted" />
         </button>
       )}
+
+      {/* Unified Monthly Statement Strip */}
+      <section className="card p-3.5">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] font-semibold">
+            Monthly Statement · {formatMonthShort(vm.currentMonth)}
+          </span>
+          <span
+            className="text-xs font-bold tabular"
+            style={{ color: vm.monthlyNetLeft >= 0 ? 'var(--ok)' : 'var(--danger)' }}
+          >
+            Net {formatINR(vm.monthlyNetLeft)}
+          </span>
+        </div>
+        <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] tabular">
+          <div className="surface-muted rounded-lg py-1.5 px-1">
+            <div className="text-muted">EMIs Paid</div>
+            <div className="font-semibold mt-0.5">{formatINR(vm.monthlyEmiPaid)}</div>
+          </div>
+          <div className="surface-muted rounded-lg py-1.5 px-1">
+            <div className="text-muted">Dues Paid</div>
+            <div className="font-semibold mt-0.5">{formatINR(vm.monthlyDuesPaid)}</div>
+          </div>
+          <div className="surface-muted rounded-lg py-1.5 px-1">
+            <div className="text-muted">Fuel</div>
+            <div className="font-semibold mt-0.5">{formatINR(vm.monthlyFuelSpend)}</div>
+          </div>
+          <div className="surface-muted rounded-lg py-1.5 px-1">
+            <div className="text-muted">Collected</div>
+            <div className="font-semibold mt-0.5" style={{ color: 'var(--ok)' }}>
+              {formatINR(vm.monthlyDuesCollected)}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Compact 2-Col Quick Modules (Zero bloat, zero scrolling!) */}
       <div className="grid grid-cols-2 gap-2.5">

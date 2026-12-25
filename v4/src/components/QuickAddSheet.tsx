@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { getLocalTodayIso } from '../domain/financeMath';
 import { QuickExpenseSchema, QuickFuelSchema, QuickObligationSchema } from '../domain/types';
 
 export type QuickAddMode = 'expense' | 'emi' | 'debt' | 'fuel';
@@ -44,7 +45,7 @@ export function QuickAddSheet({
   onAddObligation,
   onAddFuel,
 }: Props) {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getLocalTodayIso();
   const [mode, setMode] = useState<QuickAddMode>(initialMode);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
@@ -142,7 +143,12 @@ export function QuickAddSheet({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="card w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-b-none rounded-t-3xl px-5 pt-3 pb-7 safe-bottom shadow-2xl">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full opacity-30" style={{ background: 'var(--text-muted)' }} />
         <div className="mb-4 flex items-center justify-between">

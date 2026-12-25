@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AppShell, type NavTab } from './components/AppShell';
 import { PaymentSheet } from './components/PaymentSheet';
 import { PinLockScreen } from './components/PinLockScreen';
@@ -14,7 +14,11 @@ import {
 import { DEFAULT_OVERLAY_STATE } from './data/localCache';
 import { isPinEnabled } from './data/pinAuth';
 import { normalizeCounterpartyName } from './domain/legacyAdapter';
-import type { RecurringEmiView } from './domain/financeMath';
+import {
+  getLocalCurrentMonth,
+  getLocalTodayIso,
+  type RecurringEmiView,
+} from './domain/financeMath';
 import { buildUnifiedViewModel } from './domain/selectors';
 import type {
   LegacySnapshot,
@@ -23,17 +27,31 @@ import type {
   Transaction,
   V4OverlayState,
 } from './domain/types';
-import { CashFlowView } from './views/CashFlowView';
 import { EmisView } from './views/EmisView';
-import { FuelView } from './views/FuelView';
 import { PeopleView } from './views/PeopleView';
-import { SettingsView } from './views/SettingsView';
 import { TodayView } from './views/TodayView';
-import { WealthView } from './views/WealthView';
+
+const CashFlowView = lazy(() =>
+  import('./views/CashFlowView').then((m) => ({ default: m.CashFlowView }))
+);
+const FuelView = lazy(() =>
+  import('./views/FuelView').then((m) => ({ default: m.FuelView }))
+);
+const SettingsView = lazy(() =>
+  import('./views/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const WealthView = lazy(() =>
+  import('./views/WealthView').then((m) => ({ default: m.WealthView }))
+);
+
+function ViewFallback() {
+  return (
+    <div className="py-12 text-center text-xs text-muted">Loading...</div>
+  );
+}
 
 function getCurrentIsoMonth(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return getLocalCurrentMonth();
 }
 
 export function App() {
@@ -98,6 +116,18 @@ export function App() {
     };
   }, []);
 
+  // Close open bottom sheets with Escape key
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setQuickAddOpen(false);
+      setSalarySheetOpen(false);
+      setPaymentModal((p) => (p.open ? { ...p, open: false } : p));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const vm = useMemo(
     () => buildUnifiedViewModel(legacy, overlay, currentMonth),
     [legacy, overlay, currentMonth]
@@ -108,12 +138,21 @@ export function App() {
     setToast({ id, message, onUndo });
     setTimeout(() => {
       setToast((curr) => (curr && curr.id === id ? null : curr));
-    }, 4000);
+    }, 4500);
   };
 
-  const commitOverlay = (next: V4OverlayState) => {
-    setOverlay(next);
-    void saveV4Overlay(next);
+  const commitOverlay = (
+    updater: V4OverlayState | ((curr: V4OverlayState) => V4OverlayState)
+  ) => {
+    setOverlay((curr) => {
+      const next = typeof updater === 'function' ? updater(curr) : updater;
+      void saveV4Overlay(next).then((ok) => {
+        if (!ok && navigator.onLine) {
+          setSyncStatus('offline');
+        }
+      });
+      return next;
+    });
   };
 
   const handleAddExpense = (payload: {
@@ -214,12 +253,31 @@ export function App() {
   };
 
   const handleDeleteEmi = (emiId: string) => {
-    const prev = overlay;
-    commitOverlay({
-      ...overlay,
-      obligations: overlay.obligations.filter((o) => o.id !== emiId),
+    const removedObl = overlay.obligations.find((o) => o.id === emiId);
+    const affectedTxIds = new Set(
+      overlay.transactions
+        .filter((t) => !t.deletedAt && t.type === 'emi_payment' && t.obligationId === emiId)
+        .map((t) => t.id)
+    );
+    const deletedAt = new Date().toISOString();
+    // Cascade soft-delete linked EMI payments so no orphaned spend remains
+    commitOverlay((curr) => ({
+      ...curr,
+      obligations: curr.obligations.filter((o) => o.id !== emiId),
+      transactions: curr.transactions.map((t) =>
+        affectedTxIds.has(t.id) ? { ...t, deletedAt } : t
+      ),
+    }));
+    showToast('Loan deleted', () => {
+      if (!removedObl) return;
+      commitOverlay((curr) => ({
+        ...curr,
+        obligations: [removedObl, ...curr.obligations.filter((o) => o.id !== emiId)],
+        transactions: curr.transactions.map((t) =>
+          affectedTxIds.has(t.id) ? { ...t, deletedAt: undefined } : t
+        ),
+      }));
     });
-    showToast('Loan deleted', () => commitOverlay(prev));
   };
 
   const handleAddFuel = (payload: {
@@ -363,7 +421,7 @@ export function App() {
       id: `emi_pay_${Date.now()}_${month}`,
       type: 'emi_payment',
       amount: emi.monthlyAmount,
-      date: new Date().toISOString().slice(0, 10),
+      date: getLocalTodayIso(),
       month,
       emiMonth: month,
       category: 'EMI',
@@ -380,7 +438,7 @@ export function App() {
   const handlePayAllEmiDue = (emi: RecurringEmiView) => {
     const prev = overlay;
     const now = new Date().toISOString();
-    const todayIso = now.slice(0, 10);
+    const todayIso = getLocalTodayIso();
     const unpaid = emi.installments.filter((i) => !i.isPaid);
     if (!unpaid.length) return;
     const newTxs: Transaction[] = unpaid.map((inst, idx) => ({
@@ -477,7 +535,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `fincenter-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `fincenter-backup-${getLocalTodayIso()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('JSON backup exported');
@@ -560,60 +618,62 @@ export function App() {
           onDeleteEntry={handleDeleteDueEntry}
         />
       )}
-      {activeTab === 'fuel' && (
-        <FuelView
-          fuel={vm.fuelAllTime}
-          onAddFuel={() => {
-            setQuickAddMode('fuel');
-            setQuickAddOpen(true);
-          }}
-          onDeleteFuel={handleDeleteFuel}
-        />
-      )}
-      {activeTab === 'cashflow' && (
-        <CashFlowView
-          vm={vm}
-          onChangeMonth={setCurrentMonth}
-          onDeleteExpense={handleDeleteExpense}
-          onAddFuel={() => {
-            setQuickAddMode('fuel');
-            setQuickAddOpen(true);
-          }}
-        />
-      )}
-      {activeTab === 'wealth' && (
-        <WealthView
-          vm={vm}
-          onAddSalary={() => {
-            setEditingSalary(null);
-            setSalarySheetOpen(true);
-          }}
-          onEditSalary={(record) => {
-            setEditingSalary(record);
-            setSalarySheetOpen(true);
-          }}
-          onDeleteSalary={handleDeleteSalary}
-        />
-      )}
-      {activeTab === 'settings' && (
-        <SettingsView
-          vm={vm}
-          syncStatus={syncStatus}
-          lastSync={lastSync}
-          rawDocCount={legacy.rawDocCount}
-          hideArchivedObligations={overlay.hideLegacyObligations ?? true}
-          onToggleArchivedObligations={(hideLegacyObligations) =>
-            commitOverlay({ ...overlay, hideLegacyObligations })
-          }
-          onResolveReconciliation={handleResolveReconciliation}
-          onExportBackup={handleExportBackup}
-          onImportBackup={handleImportBackup}
-          onUpdateBudget={(plannedMonthlyVariableBudget) =>
-            commitOverlay({ ...overlay, plannedMonthlyVariableBudget })
-          }
-          onNotify={(msg) => showToast(msg)}
-        />
-      )}
+      <Suspense fallback={<ViewFallback />}>
+        {activeTab === 'fuel' && (
+          <FuelView
+            fuel={vm.fuelAllTime}
+            onAddFuel={() => {
+              setQuickAddMode('fuel');
+              setQuickAddOpen(true);
+            }}
+            onDeleteFuel={handleDeleteFuel}
+          />
+        )}
+        {activeTab === 'cashflow' && (
+          <CashFlowView
+            vm={vm}
+            onChangeMonth={setCurrentMonth}
+            onDeleteExpense={handleDeleteExpense}
+            onAddFuel={() => {
+              setQuickAddMode('fuel');
+              setQuickAddOpen(true);
+            }}
+          />
+        )}
+        {activeTab === 'wealth' && (
+          <WealthView
+            vm={vm}
+            onAddSalary={() => {
+              setEditingSalary(null);
+              setSalarySheetOpen(true);
+            }}
+            onEditSalary={(record) => {
+              setEditingSalary(record);
+              setSalarySheetOpen(true);
+            }}
+            onDeleteSalary={handleDeleteSalary}
+          />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsView
+            vm={vm}
+            syncStatus={syncStatus}
+            lastSync={lastSync}
+            rawDocCount={legacy.rawDocCount}
+            hideArchivedObligations={overlay.hideLegacyObligations ?? true}
+            onToggleArchivedObligations={(hideLegacyObligations) =>
+              commitOverlay((curr) => ({ ...curr, hideLegacyObligations }))
+            }
+            onResolveReconciliation={handleResolveReconciliation}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+            onUpdateBudget={(plannedMonthlyVariableBudget) =>
+              commitOverlay((curr) => ({ ...curr, plannedMonthlyVariableBudget }))
+            }
+            onNotify={(msg) => showToast(msg)}
+          />
+        )}
+      </Suspense>
 
       <QuickAddSheet
         open={quickAddOpen}

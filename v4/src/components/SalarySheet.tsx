@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { getLocalCurrentMonth } from '../domain/financeMath';
 import type { SalaryRecord } from '../domain/types';
 
 interface Props {
@@ -19,7 +20,7 @@ function toDisplayMonthYear(isoMonth: string): string {
 }
 
 export function SalarySheet({ open, initialRecord, latestRecord, onClose, onSave }: Props) {
-  const defaultIso = new Date().toISOString().slice(0, 7);
+  const defaultIso = getLocalCurrentMonth();
   const [isoMonth, setIsoMonth] = useState(defaultIso);
   const [totalEarnings, setTotalEarnings] = useState('');
   const [totalDeductions, setTotalDeductions] = useState('');
@@ -98,7 +99,12 @@ export function SalarySheet({ open, initialRecord, latestRecord, onClose, onSave
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="card w-full max-w-[460px] max-h-[90vh] overflow-y-auto rounded-b-none rounded-t-3xl px-5 pt-3 pb-7 safe-bottom shadow-2xl">
         <div
           className="mx-auto mb-3 h-1 w-10 rounded-full opacity-30"

@@ -7,6 +7,7 @@ import {
   extractLegacyEmiInfo,
   formatINR,
   formatOrdinalDay,
+  getLocalCurrentMonth,
   type FuelInsights,
   type RecurringEmiView,
   type SalaryInsights,
@@ -92,8 +93,12 @@ export interface UnifiedViewModel {
   totalLentPending: number;
   netDebtPosition: number;
   monthlyEmiTotal: number;
+  monthlyEmiCommitment: number;
   monthlyEmiPaid: number;
+  monthlyDuesPaid: number;
+  monthlyDuesCollected: number;
   monthlyFuelSpend: number;
+  monthlyNetLeft: number;
   emiLoadRatioPct: number;
   monthlyVariableSpent: number;
   plannedVariableBudget: number;
@@ -351,7 +356,7 @@ export function buildUnifiedViewModel(
 
   people.sort((a, b) => Math.abs(b.netYouOwe) - Math.abs(a.netYouOwe));
 
-  // Build EMI Models (deduplicated from legacy + v4)
+  // Build EMI Models keyed strictly by unique ID (prevents duplicate-name overwrite)
   const emiMap = new Map<string, Obligation>();
   for (const item of activeLegacyObligations) {
     if (item.category !== 'EMI' || item.amt <= 0) continue;
@@ -359,7 +364,7 @@ export function buildUnifiedViewModel(
     const key = info.cleanTitle.toLowerCase().trim();
     const dueMatch = item.dateRaw.match(/^(\d{1,2})/);
     const dueDay = dueMatch ? Math.min(31, Math.max(1, parseInt(dueMatch[1], 10))) : 5;
-    emiMap.set(key, {
+    emiMap.set(item.id, {
       id: item.id,
       kind: 'emi',
       title: info.cleanTitle,
@@ -377,7 +382,7 @@ export function buildUnifiedViewModel(
   }
   for (const obl of overlay.obligations) {
     if (obl.kind !== 'emi') continue;
-    emiMap.set(obl.normalizedTitle, obl);
+    emiMap.set(obl.id, obl);
   }
 
   const allEmiViews = Array.from(emiMap.values()).map((o) =>
@@ -386,8 +391,16 @@ export function buildUnifiedViewModel(
   const emis = allEmiViews.filter((e) => !e.hiddenForMonth && e.status === 'active');
   const closedEmis = allEmiViews.filter((e) => e.status === 'closed');
   const monthlyEmiTotal = emis.reduce((sum, e) => sum + e.totalDueAmount, 0);
+  // True monthly commitment never drops to 0% after you pay bills
+  const monthlyEmiCommitment = emis.reduce((sum, e) => sum + e.monthlyAmount, 0);
   const monthlyEmiPaid = overlay.transactions
     .filter((t) => !t.deletedAt && t.type === 'emi_payment' && (t.emiMonth ?? t.month) === currentMonth)
+    .reduce((sum, t) => sum + t.amount, 0);
+  const monthlyDuesPaid = overlay.transactions
+    .filter((t) => !t.deletedAt && t.type === 'repayment_out' && t.month === currentMonth)
+    .reduce((sum, t) => sum + t.amount, 0);
+  const monthlyDuesCollected = overlay.transactions
+    .filter((t) => !t.deletedAt && t.type === 'repayment_in' && t.month === currentMonth)
     .reduce((sum, t) => sum + t.amount, 0);
 
   // Unified Expenses (Legacy + v4)
@@ -415,21 +428,51 @@ export function buildUnifiedViewModel(
 
   const emiLoadRatioPct =
     salary.latestInHand > 0
-      ? Math.round((monthlyEmiTotal / salary.latestInHand) * 100)
+      ? Math.round((monthlyEmiCommitment / salary.latestInHand) * 100)
       : 0;
 
   const plannedBudget = overlay.plannedMonthlyVariableBudget || 25000;
   const committedOutflow = monthlyEmiTotal + Math.max(monthlyVariableSpent, plannedBudget);
   const safeToSpend = Math.round(salary.latestInHand - committedOutflow);
+  const monthlyNetLeft = Math.round(
+    salary.latestInHand +
+      monthlyDuesCollected -
+      monthlyEmiPaid -
+      monthlyDuesPaid -
+      monthlyVariableSpent
+  );
 
-  // Action Queue — properly sorted: carry-over/overdue first, then dueDay ascending, then amount descending
+  // Action Queue — month-aware urgency (never marks future months overdue!)
+  const actualCurrentMonth = getLocalCurrentMonth();
+  const isFutureMonth = currentMonth > actualCurrentMonth;
+  const isPastMonth = currentMonth < actualCurrentMonth;
   const todayDay = new Date().getDate();
   const actionQueue: ActionQueueItem[] = [];
 
   for (const emi of emis) {
     if (emi.unpaidCount === 0) continue;
     const diff = emi.dueDay - todayDay;
-    const urgency = emi.hasCarryOver || diff < 0 ? 'overdue' : diff <= 7 ? 'soon' : 'upcoming';
+    const urgency: 'overdue' | 'soon' | 'upcoming' = emi.hasCarryOver || isPastMonth
+      ? 'overdue'
+      : isFutureMonth
+      ? 'upcoming'
+      : diff < 0
+      ? 'overdue'
+      : diff <= 7
+      ? 'soon'
+      : 'upcoming';
+    const dueLabel = emi.hasCarryOver
+      ? `${emi.unpaidCount} due`
+      : isPastMonth
+      ? 'Missed'
+      : isFutureMonth
+      ? formatOrdinalDay(emi.dueDay)
+      : diff < 0
+      ? 'Overdue'
+      : diff === 0
+      ? 'Today'
+      : `${diff}d left`;
+
     actionQueue.push({
       id: `act_${emi.id}`,
       kind: 'emi',
@@ -440,13 +483,7 @@ export function buildUnifiedViewModel(
           : `EMI · Due ${formatOrdinalDay(emi.dueDay)}`,
       amount: emi.totalDueAmount,
       dueDay: emi.hasCarryOver ? 0 : emi.dueDay,
-      dueLabel: emi.hasCarryOver
-        ? `${emi.unpaidCount} due`
-        : diff < 0
-        ? 'Overdue'
-        : diff === 0
-        ? 'Today'
-        : `${diff}d left`,
+      dueLabel,
       urgency,
       obligationId: emi.id,
       isLegacy: false,
@@ -507,8 +544,12 @@ export function buildUnifiedViewModel(
     totalLentPending,
     netDebtPosition: totalBorrowedPending - totalLentPending,
     monthlyEmiTotal,
+    monthlyEmiCommitment,
     monthlyEmiPaid,
+    monthlyDuesPaid,
+    monthlyDuesCollected,
     monthlyFuelSpend: Math.round(fuelCurrentMonth.totalFuelSpend),
+    monthlyNetLeft,
     emiLoadRatioPct,
     monthlyVariableSpent: Math.round(monthlyVariableSpent),
     plannedVariableBudget: plannedBudget,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Lock, Delete, ShieldCheck } from 'lucide-react';
-import { getPinLockRemainingSec, verifyPin } from '../data/pinAuth';
+import { getPinLength, getPinLockRemainingSec, verifyPin } from '../data/pinAuth';
 
 interface Props {
   onUnlock: () => void;
@@ -25,22 +25,42 @@ export function PinLockScreen({ onUnlock }: Props) {
     const next = pin + digit;
     setPin(next);
     setError('');
-    if (next.length >= 4) {
+    const expectedLen = getPinLength();
+    if (expectedLen !== null) {
+      // Only verify & count failure once the full configured PIN length is entered
+      if (next.length === expectedLen) {
+        setChecking(true);
+        const ok = await verifyPin(next, { countFailure: true });
+        setChecking(false);
+        if (ok) {
+          onUnlock();
+        } else {
+          const rem = getPinLockRemainingSec();
+          if (rem > 0) {
+            setLockSec(rem);
+            setError(`Too many tries. Wait ${rem}s.`);
+          } else {
+            setError('Incorrect PIN. Try again.');
+          }
+          setPin('');
+        }
+      }
+    } else if (next.length >= 4) {
+      // Legacy PIN with unknown length: auto-check without penalizing prefixes
       setChecking(true);
-      const ok = await verifyPin(next);
+      const ok = await verifyPin(next, { countFailure: next.length === 6 });
       setChecking(false);
       if (ok) {
         onUnlock();
-      } else {
+      } else if (next.length === 6) {
         const rem = getPinLockRemainingSec();
         if (rem > 0) {
           setLockSec(rem);
           setError(`Too many tries. Wait ${rem}s.`);
-          setPin('');
-        } else if (next.length === 6) {
+        } else {
           setError('Incorrect PIN. Try again.');
-          setPin('');
         }
+        setPin('');
       }
     }
   };

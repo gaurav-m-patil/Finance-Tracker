@@ -187,6 +187,9 @@ export function App() {
     patch: { title: string; amount: number; category: 'Home' | 'Misc' }
   ) => {
     const existing = overlay.transactions.find((t) => t.id === txId);
+    const prevFields = existing
+      ? { title: existing.title, amount: existing.amount, category: existing.category }
+      : null;
     commitOverlay((curr) => ({
       ...curr,
       transactions: curr.transactions.map((t) =>
@@ -194,25 +197,63 @@ export function App() {
       ),
     }));
     showToast(`Updated ${patch.title}`, () => {
-      if (!existing) return;
+      if (!prevFields) return;
       commitOverlay((curr) => ({
         ...curr,
-        transactions: curr.transactions.map((t) => (t.id === txId ? existing : t)),
+        transactions: curr.transactions.map((t) => {
+          if (t.id !== txId) return t;
+          // Preserve later deletion state & unrelated fields; skip if edited again since
+          if (
+            t.title !== patch.title ||
+            t.amount !== patch.amount ||
+            t.category !== patch.category
+          ) {
+            return t;
+          }
+          return { ...t, ...prevFields };
+        }),
       }));
     });
   };
 
-  const handleRestoreAllDeleted = () => {
-    commitOverlay((curr) => ({
-      ...curr,
-      deletedSalaryIds: [],
-      deletedFuelIds: [],
-      transactions: curr.transactions.map((t) => {
-        if (!t.deletedAt) return t;
-        const { deletedAt: _removed, ...rest } = t;
-        return rest;
-      }),
-    }));
+  const handleRestoreAllDeleted = async (): Promise<boolean> => {
+    let saved = false;
+    let nextState: V4OverlayState | null = null;
+    setOverlay((curr) => {
+      const activeOblIds = new Set(curr.obligations.map((o) => o.id));
+      const activeInstallments = new Set<string>();
+      for (const t of curr.transactions) {
+        if (!t.deletedAt && t.type === 'emi_payment' && t.obligationId) {
+          activeInstallments.add(`${t.obligationId}:${t.emiMonth ?? t.month}`);
+        }
+      }
+      const next: V4OverlayState = {
+        ...curr,
+        deletedSalaryIds: [],
+        deletedFuelIds: [],
+        transactions: curr.transactions.map((t) => {
+          if (!t.deletedAt) return t;
+          // Never reactivate orphaned EMI payments or duplicate an already-paid installment
+          if (t.type === 'emi_payment') {
+            if (!t.obligationId || !activeOblIds.has(t.obligationId)) return t;
+            const instKey = `${t.obligationId}:${t.emiMonth ?? t.month}`;
+            if (activeInstallments.has(instKey)) return t;
+            activeInstallments.add(instKey);
+          }
+          const { deletedAt: _removed, ...rest } = t;
+          return rest;
+        }),
+      };
+      nextState = next;
+      return next;
+    });
+    if (nextState) {
+      saved = await saveV4Overlay(nextState);
+      if (!saved && navigator.onLine) {
+        setSyncStatus('offline');
+      }
+    }
+    return saved;
   };
 
   const handleDeleteExpense = (txId: string) => {
@@ -354,13 +395,19 @@ export function App() {
   };
 
   const handleDeleteFuel = (fuelId: string) => {
-    const prev = overlay;
-    commitOverlay({
-      ...overlay,
-      fuelLogs: overlay.fuelLogs.filter((f) => f.id !== fuelId),
-      deletedFuelIds: [...(overlay.deletedFuelIds ?? []), fuelId],
-    });
-    showToast('Fuel entry deleted', () => commitOverlay(prev));
+    // Retain record under deletedFuelIds so Trash Restore can recover user-added fuel logs
+    commitOverlay((curr) => ({
+      ...curr,
+      deletedFuelIds: curr.deletedFuelIds?.includes(fuelId)
+        ? curr.deletedFuelIds
+        : [...(curr.deletedFuelIds ?? []), fuelId],
+    }));
+    showToast('Fuel entry deleted', () =>
+      commitOverlay((curr) => ({
+        ...curr,
+        deletedFuelIds: (curr.deletedFuelIds ?? []).filter((id) => id !== fuelId),
+      }))
+    );
   };
 
   const handleConfirmPayment = (amount: number, date: string, notes: string) => {
@@ -539,13 +586,19 @@ export function App() {
   };
 
   const handleDeleteSalary = (id: string) => {
-    const prev = overlay;
-    commitOverlay({
-      ...overlay,
-      salaryRecords: (overlay.salaryRecords ?? []).filter((s) => s.id !== id),
-      deletedSalaryIds: [...(overlay.deletedSalaryIds ?? []), id],
-    });
-    showToast('Salary slip removed', () => commitOverlay(prev));
+    // Retain record under deletedSalaryIds so Trash Restore can recover user-added/edited salary slips
+    commitOverlay((curr) => ({
+      ...curr,
+      deletedSalaryIds: curr.deletedSalaryIds?.includes(id)
+        ? curr.deletedSalaryIds
+        : [...(curr.deletedSalaryIds ?? []), id],
+    }));
+    showToast('Salary slip removed', () =>
+      commitOverlay((curr) => ({
+        ...curr,
+        deletedSalaryIds: (curr.deletedSalaryIds ?? []).filter((x) => x !== id),
+      }))
+    );
   };
 
   const handleResolveReconciliation = (

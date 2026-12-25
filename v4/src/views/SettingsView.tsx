@@ -29,7 +29,7 @@ interface Props {
   lastSync: string;
   rawDocCount: number;
   deletedSummary: DeletedSummary;
-  onRestoreAllDeleted: () => void;
+  onRestoreAllDeleted: () => Promise<boolean>;
   hideArchivedObligations: boolean;
   onToggleArchivedObligations: (hide: boolean) => void;
   onResolveReconciliation: (itemId: string, resolution: ReconciliationResolution) => void;
@@ -105,9 +105,13 @@ export function SettingsView({
             </div>
             <button
               type="button"
-              onClick={() => {
-                onRestoreAllDeleted();
-                onNotify('All deleted items restored');
+              onClick={async () => {
+                const ok = await onRestoreAllDeleted();
+                onNotify(
+                  ok
+                    ? 'All deleted items restored & synced'
+                    : 'Restored locally — cloud sync failed'
+                );
               }}
               className="surface-muted inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
             >

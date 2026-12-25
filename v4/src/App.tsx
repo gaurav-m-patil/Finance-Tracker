@@ -28,6 +28,7 @@ import type {
   Transaction,
   V4OverlayState,
 } from './domain/types';
+import { CommitView } from './views/CommitView';
 import { EmisView } from './views/EmisView';
 import { PeopleView } from './views/PeopleView';
 import { TodayView } from './views/TodayView';
@@ -718,6 +719,35 @@ export function App() {
             setPaymentModal({ open: true, name, direction, suggestedAmount: amount })
           }
           onPayEmiFromQueue={handlePayEmiFromQueue}
+        />
+      )}
+      {activeTab === 'commit' && (
+        <CommitView
+          currentMonth={currentMonth}
+          onChangeMonth={setCurrentMonth}
+          emis={vm.emis}
+          closedEmis={vm.closedEmis}
+          monthlyEmiTotal={vm.monthlyEmiTotal}
+          emiLoadRatioPct={vm.emiLoadRatioPct}
+          latestInHand={vm.salary.latestInHand}
+          onAddEmi={() => {
+            setQuickAddMode('emi');
+            setQuickAddOpen(true);
+          }}
+          onToggleInstallmentPaid={handleToggleEmiInstallmentPaid}
+          onPayAllDue={handlePayAllEmiDue}
+          onEditEmi={handleEditEmi}
+          onDeleteEmi={handleDeleteEmi}
+          onCloseLoan={handleCloseLoan}
+          onReopenLoan={handleReopenLoan}
+          people={vm.people}
+          totalBorrowed={vm.totalBorrowedPending}
+          totalLent={vm.totalLentPending}
+          onLogPayment={(name, direction, suggestedAmount) =>
+            setPaymentModal({ open: true, name, direction, suggestedAmount })
+          }
+          onEditDueEntry={handleEditDueEntry}
+          onDeleteDueEntry={handleDeleteDueEntry}
         />
       )}
       {activeTab === 'emis' && (

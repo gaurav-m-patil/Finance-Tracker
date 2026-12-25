@@ -12,7 +12,7 @@ interface Props {
 }
 
 export function CashFlowView({ vm, onChangeMonth, onEditExpense, onDeleteExpense, onAddFuel }: Props) {
-  const [subTab, setSubTab] = useState<'expenses' | 'fuel'>('expenses');
+  const [subTab, setSubTab] = useState<'all' | 'expenses' | 'fuel'>('all');
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState<'all' | 'Home' | 'Misc'>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -65,33 +65,74 @@ export function CashFlowView({ vm, onChangeMonth, onEditExpense, onDeleteExpense
         </div>
       </div>
 
-      {/* Sub-view Switcher */}
-      <div className="surface-muted inline-flex rounded-xl p-1 gap-1">
+      {/* Sub-view Switcher: All · Daily · Fuel */}
+      <div className="surface-muted grid grid-cols-3 rounded-xl p-1 gap-1">
+        <button
+          type="button"
+          onClick={() => setSubTab('all')}
+          className="rounded-lg py-1.5 text-xs font-semibold transition"
+          style={{
+            background: subTab === 'all' ? 'var(--surface)' : 'transparent',
+            color: subTab === 'all' ? 'var(--text)' : 'var(--text-muted)',
+          }}
+        >
+          All ({vm.allMonthlyFlow.length})
+        </button>
         <button
           type="button"
           onClick={() => setSubTab('expenses')}
-          className="rounded-lg px-4 py-1.5 text-xs font-semibold transition"
+          className="rounded-lg py-1.5 text-xs font-semibold transition"
           style={{
             background: subTab === 'expenses' ? 'var(--surface)' : 'transparent',
             color: subTab === 'expenses' ? 'var(--text)' : 'var(--text-muted)',
           }}
         >
-          Daily Spend ({vm.monthlyExpenses.length})
+          Daily ({vm.monthlyExpenses.length})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('fuel')}
-          className="rounded-lg px-4 py-1.5 text-xs font-semibold transition"
+          className="rounded-lg py-1.5 text-xs font-semibold transition"
           style={{
             background: subTab === 'fuel' ? 'var(--surface)' : 'transparent',
             color: subTab === 'fuel' ? 'var(--text)' : 'var(--text-muted)',
           }}
         >
-          Fuel &amp; Mileage
+          Fuel
         </button>
       </div>
 
-      {subTab === 'expenses' ? (
+      {subTab === 'all' ? (
+        <div className="card divide-y" style={{ borderColor: 'var(--border)' }}>
+          {vm.allMonthlyFlow.length === 0 ? (
+            <div className="p-8 text-center text-sm text-muted">
+              No activity recorded for {formatMonthShort(vm.currentMonth)}.
+            </div>
+          ) : (
+            vm.allMonthlyFlow.map((row) => {
+              const isIn = row.kind === 'repayment_in';
+              return (
+                <div
+                  key={row.id}
+                  className="flex items-center justify-between gap-3 px-4 py-3"
+                  style={{ borderColor: 'var(--border)' }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium truncate">{row.title}</div>
+                    <div className="text-xs text-muted">{row.category} · {row.date}</div>
+                  </div>
+                  <span
+                    className="text-sm font-semibold tabular shrink-0"
+                    style={{ color: isIn ? 'var(--ok)' : 'var(--text)' }}
+                  >
+                    {isIn ? `+${formatINR(row.amount)}` : formatINR(row.amount)}
+                  </span>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : subTab === 'expenses' ? (
         <>
           <div className="grid grid-cols-3 gap-3">
             <div className="card p-4">

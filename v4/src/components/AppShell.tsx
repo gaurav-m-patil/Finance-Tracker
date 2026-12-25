@@ -1,6 +1,6 @@
 import {
   Home,
-  Users,
+  Wallet,
   CalendarClock,
   Fuel,
   TrendingUp,
@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { SyncStatus } from '../data/firebase';
 
-export type NavTab = 'today' | 'emis' | 'people' | 'fuel' | 'cashflow' | 'wealth' | 'settings';
+export type NavTab = 'today' | 'cashflow' | 'commit' | 'emis' | 'people' | 'fuel' | 'wealth' | 'settings';
 
 interface Props {
   activeTab: NavTab;
@@ -26,13 +26,13 @@ interface Props {
   children: React.ReactNode;
 }
 
-const LEFT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
+const LEFT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home; match?: NavTab[] }> = [
   { id: 'today', label: 'Today', icon: Home },
-  { id: 'emis', label: 'EMIs', icon: CalendarClock },
+  { id: 'cashflow', label: 'Spends', icon: Wallet, match: ['cashflow', 'fuel'] },
 ];
 
-const RIGHT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home }> = [
-  { id: 'people', label: 'Dues', icon: Users },
+const RIGHT_NAV: Array<{ id: NavTab; label: string; icon: typeof Home; match?: NavTab[] }> = [
+  { id: 'commit', label: 'Commit', icon: CalendarClock, match: ['commit', 'emis', 'people'] },
   { id: 'wealth', label: 'Wealth', icon: TrendingUp },
 ];
 
@@ -143,7 +143,7 @@ export function AppShell({
         {/* Scrollable Content */}
         <main className="flex-1 px-3.5 pt-3.5 pb-24">{children}</main>
 
-        {/* Bottom Dock: Today · EMIs · + · Dues · Wealth */}
+        {/* Balanced Bottom Dock: Today · Spends · + · Commit · Wealth */}
         <nav
           className="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[460px] border-t px-2 pt-1 safe-bottom backdrop-blur-xl"
           style={{
@@ -152,8 +152,8 @@ export function AppShell({
           }}
         >
           <div className="grid grid-cols-5 items-center">
-            {LEFT_NAV.map(({ id, label, icon: Icon }) => {
-              const active = activeTab === id;
+            {LEFT_NAV.map(({ id, label, icon: Icon, match }) => {
+              const active = match ? match.includes(activeTab) : activeTab === id;
               return (
                 <button
                   key={id}
@@ -188,8 +188,8 @@ export function AppShell({
               </button>
             </div>
 
-            {RIGHT_NAV.map(({ id, label, icon: Icon }) => {
-              const active = activeTab === id;
+            {RIGHT_NAV.map(({ id, label, icon: Icon, match }) => {
+              const active = match ? match.includes(activeTab) : activeTab === id;
               return (
                 <button
                   key={id}

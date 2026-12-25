@@ -99,10 +99,21 @@ export interface UnifiedViewModel {
   monthlyDuesCollected: number;
   monthlyFuelSpend: number;
   monthlyNetLeft: number;
+  budgetUsedPct: number;
+  dailySafePace: number;
+  savingsRatePct: number;
   emiLoadRatioPct: number;
   monthlyVariableSpent: number;
   plannedVariableBudget: number;
   safeToSpend: number;
+  allMonthlyFlow: Array<{
+    id: string;
+    kind: 'expense' | 'fuel' | 'emi_payment' | 'repayment_out' | 'repayment_in';
+    title: string;
+    date: string;
+    amount: number;
+    category: string;
+  }>;
   actionQueue: ActionQueueItem[];
   monthlyExpenses: Transaction[];
   allExpenses: Transaction[];
@@ -444,6 +455,49 @@ export function buildUnifiedViewModel(
       monthlyDuesPaid -
       monthlyVariableSpent
   );
+  const budgetUsedPct =
+    plannedBudget > 0 ? Math.min(999, Math.round((monthlyVariableSpent / plannedBudget) * 100)) : 0;
+  const nowDate = new Date();
+  const daysInMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+  const daysRemaining = Math.max(1, daysInMonth - nowDate.getDate() + 1);
+  const dailySafePace = Math.round(Math.max(0, plannedBudget - monthlyVariableSpent) / daysRemaining);
+  const savingsRatePct =
+    salary.latestInHand > 0 ? Math.round((monthlyNetLeft / salary.latestInHand) * 100) : 0;
+
+  // Unified chronological flow for selected month (Expenses + Fuel + EMIs Paid + Dues)
+  const allMonthlyFlow: UnifiedViewModel['allMonthlyFlow'] = [
+    ...monthlyExpenses.map((e) => ({
+      id: e.id,
+      kind: 'expense' as const,
+      title: e.title,
+      date: e.date,
+      amount: e.amount,
+      category: e.category,
+    })),
+    ...fuelCurrentMonth.segments.map((f) => ({
+      id: f.id,
+      kind: 'fuel' as const,
+      title: `Fuel · ${f.odo.toLocaleString('en-IN')} km`,
+      date: f.dateLabel,
+      amount: f.amount,
+      category: f.mileage ? `${f.mileage} km/l` : 'Fuel',
+    })),
+    ...overlay.transactions
+      .filter(
+        (t) =>
+          !t.deletedAt &&
+          (t.type === 'emi_payment' || t.type === 'repayment_out' || t.type === 'repayment_in') &&
+          t.date.slice(0, 7) === currentMonth
+      )
+      .map((t) => ({
+        id: t.id,
+        kind: t.type as 'emi_payment' | 'repayment_out' | 'repayment_in',
+        title: t.title,
+        date: t.date,
+        amount: t.amount,
+        category: t.category,
+      })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
 
   // Action Queue — month-aware urgency (never marks future months overdue!)
   const actualCurrentMonth = getLocalCurrentMonth();
@@ -553,10 +607,14 @@ export function buildUnifiedViewModel(
     monthlyDuesCollected,
     monthlyFuelSpend: Math.round(fuelCurrentMonth.totalFuelSpend),
     monthlyNetLeft,
+    budgetUsedPct,
+    dailySafePace,
+    savingsRatePct,
     emiLoadRatioPct,
     monthlyVariableSpent: Math.round(monthlyVariableSpent),
     plannedVariableBudget: plannedBudget,
     safeToSpend,
+    allMonthlyFlow,
     actionQueue,
     monthlyExpenses,
     allExpenses,

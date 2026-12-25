@@ -1,19 +1,24 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Fuel, Search, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Fuel, Pencil, Search, Trash2 } from 'lucide-react';
 import { addMonths, formatINR, formatMonthShort } from '../domain/financeMath';
 import type { UnifiedViewModel } from '../domain/selectors';
 
 interface Props {
   vm: UnifiedViewModel;
   onChangeMonth: (nextIsoMonth: string) => void;
+  onEditExpense: (txId: string, patch: { title: string; amount: number; category: 'Home' | 'Misc' }) => void;
   onDeleteExpense: (txId: string) => void;
   onAddFuel: () => void;
 }
 
-export function CashFlowView({ vm, onChangeMonth, onDeleteExpense, onAddFuel }: Props) {
+export function CashFlowView({ vm, onChangeMonth, onEditExpense, onDeleteExpense, onAddFuel }: Props) {
   const [subTab, setSubTab] = useState<'expenses' | 'fuel'>('expenses');
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState<'all' | 'Home' | 'Misc'>('all');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editAmt, setEditAmt] = useState('');
+  const [editCat, setEditCat] = useState<'Home' | 'Misc'>('Home');
 
   const filteredExpenses = vm.monthlyExpenses.filter((e) => {
     if (catFilter !== 'all' && e.category !== catFilter) return false;
@@ -140,33 +145,93 @@ export function CashFlowView({ vm, onChangeMonth, onDeleteExpense, onAddFuel }: 
                 No expenses recorded for {formatMonthShort(vm.currentMonth)}.
               </div>
             ) : (
-              filteredExpenses.map((e) => (
-                <div
-                  key={e.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
-                  style={{ borderColor: 'var(--border)' }}
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium truncate">{e.title}</div>
-                    <div className="text-xs text-muted">
-                      {e.category} · {e.date}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-sm font-semibold tabular">{formatINR(e.amount)}</span>
-                    {e.origin === 'v4' && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteExpense(e.id)}
-                        className="text-muted hover:text-red-500 transition"
-                        aria-label="Delete expense"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+              filteredExpenses.map((e) => {
+                const isEditing = editingId === e.id;
+                return (
+                  <div
+                    key={e.id}
+                    className="px-4 py-3"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    {isEditing ? (
+                      <div className="space-y-2">
+                        <input
+                          value={editTitle}
+                          onChange={(ev) => setEditTitle(ev.target.value)}
+                          className="surface-muted w-full rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                        />
+                        <div className="flex gap-2">
+                          <input
+                            type="number"
+                            value={editAmt}
+                            onChange={(ev) => setEditAmt(ev.target.value)}
+                            className="surface-muted flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold tabular outline-none"
+                          />
+                          <select
+                            value={editCat}
+                            onChange={(ev) => setEditCat(ev.target.value as 'Home' | 'Misc')}
+                            className="surface-muted rounded-lg px-2 py-1.5 text-xs outline-none"
+                          >
+                            <option value="Home">Home</option>
+                            <option value="Misc">Misc</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const amt = parseFloat(editAmt);
+                              if (editTitle.trim() && Number.isFinite(amt) && amt > 0) {
+                                onEditExpense(e.id, { title: editTitle.trim(), amount: amt, category: editCat });
+                                setEditingId(null);
+                              }
+                            }}
+                            className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                            style={{ background: 'var(--accent)' }}
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{e.title}</div>
+                          <div className="text-xs text-muted">
+                            {e.category} · {e.date}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="text-sm font-semibold tabular">{formatINR(e.amount)}</span>
+                          {e.origin === 'v4' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(e.id);
+                                  setEditTitle(e.title);
+                                  setEditAmt(String(e.amount));
+                                  setEditCat(e.category === 'Home' ? 'Home' : 'Misc');
+                                }}
+                                className="text-muted hover:opacity-80 transition"
+                                aria-label="Edit expense"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteExpense(e.id)}
+                                className="text-muted hover:text-red-500 transition"
+                                aria-label="Delete expense"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </>

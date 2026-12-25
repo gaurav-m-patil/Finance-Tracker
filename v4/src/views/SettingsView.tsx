@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   Download,
   Lock,
+  RotateCcw,
   ShieldCheck,
+  Trash2,
   Unlock,
   Upload,
 } from 'lucide-react';
@@ -15,11 +17,19 @@ import { formatINR } from '../domain/financeMath';
 import type { ReconciliationResolution } from '../domain/types';
 import type { UnifiedViewModel } from '../domain/selectors';
 
+export interface DeletedSummary {
+  deletedTxCount: number;
+  deletedSalaryCount: number;
+  deletedFuelCount: number;
+}
+
 interface Props {
   vm: UnifiedViewModel;
   syncStatus: SyncStatus;
   lastSync: string;
   rawDocCount: number;
+  deletedSummary: DeletedSummary;
+  onRestoreAllDeleted: () => void;
   hideArchivedObligations: boolean;
   onToggleArchivedObligations: (hide: boolean) => void;
   onResolveReconciliation: (itemId: string, resolution: ReconciliationResolution) => void;
@@ -34,6 +44,8 @@ export function SettingsView({
   syncStatus,
   lastSync,
   rawDocCount,
+  deletedSummary,
+  onRestoreAllDeleted,
   hideArchivedObligations,
   onToggleArchivedObligations,
   onResolveReconciliation,
@@ -73,6 +85,38 @@ export function SettingsView({
         </p>
         <h1 className="text-2xl font-bold tracking-tight mt-0.5">Settings</h1>
       </div>
+
+      {/* Recently Deleted / Trash Restore */}
+      {(deletedSummary.deletedTxCount > 0 ||
+        deletedSummary.deletedSalaryCount > 0 ||
+        deletedSummary.deletedFuelCount > 0) && (
+        <section className="card p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Trash2 className="h-4 w-4 text-muted" />
+                Recently Deleted
+              </h2>
+              <p className="text-xs text-muted mt-0.5 tabular">
+                {deletedSummary.deletedTxCount} payments/expenses ·{' '}
+                {deletedSummary.deletedSalaryCount} salary ·{' '}
+                {deletedSummary.deletedFuelCount} fuel
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onRestoreAllDeleted();
+                onNotify('All deleted items restored');
+              }}
+              className="surface-muted inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Restore All
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Clean Start: Archived EMI & People Toggle */}
       <section className="card p-5">

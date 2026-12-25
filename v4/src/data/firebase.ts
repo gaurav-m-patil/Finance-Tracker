@@ -145,9 +145,29 @@ export function subscribeV4Overlay(
   return () => unsub();
 }
 
+/** Recursively removes undefined values so Firestore never throws serialization errors */
+export function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
 /** Writes ONLY to GP_FCC_v4_overlay — NEVER touches GP_FCC_finance. Returns true if cloud write succeeded. */
 export async function saveV4Overlay(next: V4OverlayState): Promise<boolean> {
-  const stamped: V4OverlayState = { ...next, updatedAt: new Date().toISOString() };
+  const stamped: V4OverlayState = stripUndefined({
+    ...next,
+    updatedAt: new Date().toISOString(),
+  });
   saveCachedOverlay(stamped);
   const firestore = ensureFirestore();
   if (!firestore) return false;

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AppShell, type NavTab } from './components/AppShell';
+import { GlobalSearchSheet } from './components/GlobalSearchSheet';
 import { PaymentSheet } from './components/PaymentSheet';
 import { PinLockScreen } from './components/PinLockScreen';
 import { QuickAddSheet, type QuickAddMode } from './components/QuickAddSheet';
@@ -78,6 +79,7 @@ export function App() {
   const [overlay, setOverlay] = useState<V4OverlayState>(DEFAULT_OVERLAY_STATE);
 
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [quickAddMode, setQuickAddMode] = useState<QuickAddMode>('expense');
   const [salarySheetOpen, setSalarySheetOpen] = useState(false);
   const [editingSalary, setEditingSalary] = useState<SalaryRecord | null>(null);
@@ -121,6 +123,7 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setQuickAddOpen(false);
+      setSearchOpen(false);
       setSalarySheetOpen(false);
       setPaymentModal((p) => (p.open ? { ...p, open: false } : p));
     };
@@ -177,6 +180,39 @@ export function App() {
     const prev = overlay;
     commitOverlay({ ...overlay, transactions: [tx, ...overlay.transactions] });
     showToast(`Added ${payload.title}`, () => commitOverlay(prev));
+  };
+
+  const handleEditExpense = (
+    txId: string,
+    patch: { title: string; amount: number; category: 'Home' | 'Misc' }
+  ) => {
+    const existing = overlay.transactions.find((t) => t.id === txId);
+    commitOverlay((curr) => ({
+      ...curr,
+      transactions: curr.transactions.map((t) =>
+        t.id === txId ? { ...t, title: patch.title, amount: patch.amount, category: patch.category } : t
+      ),
+    }));
+    showToast(`Updated ${patch.title}`, () => {
+      if (!existing) return;
+      commitOverlay((curr) => ({
+        ...curr,
+        transactions: curr.transactions.map((t) => (t.id === txId ? existing : t)),
+      }));
+    });
+  };
+
+  const handleRestoreAllDeleted = () => {
+    commitOverlay((curr) => ({
+      ...curr,
+      deletedSalaryIds: [],
+      deletedFuelIds: [],
+      transactions: curr.transactions.map((t) => {
+        if (!t.deletedAt) return t;
+        const { deletedAt: _removed, ...rest } = t;
+        return rest;
+      }),
+    }));
   };
 
   const handleDeleteExpense = (txId: string) => {
@@ -572,6 +608,7 @@ export function App() {
         setQuickAddMode('expense');
         setQuickAddOpen(true);
       }}
+      onOpenSearch={() => setSearchOpen(true)}
       darkMode={darkMode}
       onToggleTheme={() => setDarkMode((d) => !d)}
       syncStatus={syncStatus}
@@ -635,6 +672,7 @@ export function App() {
           <CashFlowView
             vm={vm}
             onChangeMonth={setCurrentMonth}
+            onEditExpense={handleEditExpense}
             onDeleteExpense={handleDeleteExpense}
             onAddFuel={() => {
               setQuickAddMode('fuel');
@@ -662,6 +700,12 @@ export function App() {
             syncStatus={syncStatus}
             lastSync={lastSync}
             rawDocCount={legacy.rawDocCount}
+            deletedSummary={{
+              deletedTxCount: overlay.transactions.filter((t) => Boolean(t.deletedAt)).length,
+              deletedSalaryCount: (overlay.deletedSalaryIds ?? []).length,
+              deletedFuelCount: (overlay.deletedFuelIds ?? []).length,
+            }}
+            onRestoreAllDeleted={handleRestoreAllDeleted}
             hideArchivedObligations={overlay.hideLegacyObligations ?? true}
             onToggleArchivedObligations={(hideLegacyObligations) =>
               commitOverlay((curr) => ({ ...curr, hideLegacyObligations }))
@@ -702,6 +746,13 @@ export function App() {
         suggestedAmount={paymentModal.suggestedAmount}
         onClose={() => setPaymentModal((p) => ({ ...p, open: false }))}
         onConfirm={handleConfirmPayment}
+      />
+
+      <GlobalSearchSheet
+        open={searchOpen}
+        vm={vm}
+        onClose={() => setSearchOpen(false)}
+        onJump={setActiveTab}
       />
 
       <UndoToast toast={toast} onDismiss={() => setToast(null)} />

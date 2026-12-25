@@ -174,6 +174,57 @@ export function EmisView({
         </div>
       </div>
 
+      {/* Compact EMI Calendar Strip (Payday Due Dots) */}
+      {emis.length > 0 && (
+        <div className="card px-3 py-2.5">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+              Due Days · {formatMonthShort(currentMonth)}
+            </span>
+            <span className="text-[10px] text-muted tabular">
+              {dueCount} pending · {paidCount} paid
+            </span>
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {Array.from(
+              new Map(
+                [...emis]
+                  .sort((a, b) => a.dueDay - b.dueDay)
+                  .map((e) => {
+                    const group = emis.filter((x) => x.dueDay === e.dueDay);
+                    const hasCarry = group.some((x) => x.hasCarryOver);
+                    const hasDue = group.some((x) => x.unpaidCount > 0);
+                    return [e.dueDay, { dueDay: e.dueDay, count: group.length, hasCarry, hasDue }];
+                  })
+              ).values()
+            ).map((d) => {
+              const color = d.hasCarry
+                ? 'var(--danger)'
+                : d.hasDue
+                ? 'var(--accent)'
+                : 'var(--ok)';
+              const bg = d.hasCarry
+                ? 'var(--danger-soft)'
+                : d.hasDue
+                ? 'var(--accent-soft)'
+                : 'var(--ok-soft)';
+              return (
+                <div
+                  key={d.dueDay}
+                  className="shrink-0 rounded-xl px-2.5 py-1.5 text-center tabular"
+                  style={{ background: bg }}
+                >
+                  <div className="text-xs font-bold leading-tight" style={{ color }}>
+                    {formatOrdinalDay(d.dueDay)}
+                  </div>
+                  <div className="text-[9px] text-muted">{d.count} EMI{d.count > 1 ? 's' : ''}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* High-Density 2-Column Compact Tile Grid (zero endless scrolling!) */}
       {filtered.length === 0 ? (
         <div className="card p-8 text-center">

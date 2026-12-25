@@ -8,6 +8,7 @@ import {
   Plus,
   Moon,
   Sun,
+  Search,
 } from 'lucide-react';
 import type { SyncStatus } from '../data/firebase';
 
@@ -17,6 +18,7 @@ interface Props {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   onOpenQuickAdd: () => void;
+  onOpenSearch: () => void;
   darkMode: boolean;
   onToggleTheme: () => void;
   syncStatus: SyncStatus;
@@ -38,6 +40,7 @@ export function AppShell({
   activeTab,
   onTabChange,
   onOpenQuickAdd,
+  onOpenSearch,
   darkMode,
   onToggleTheme,
   syncStatus,
@@ -84,6 +87,15 @@ export function AppShell({
           </button>
 
           <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="surface-muted flex h-8 w-8 items-center justify-center rounded-full transition active:scale-95"
+              aria-label="Global Search"
+              title="Search"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => onTabChange('fuel')}

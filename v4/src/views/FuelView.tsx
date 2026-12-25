@@ -9,21 +9,32 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Fuel, Plus, ArrowRight, TrendingUp, TrendingDown, Trash2 } from 'lucide-react';
+import { Fuel, Plus, ArrowRight, TrendingUp, TrendingDown, Trash2, Pencil } from 'lucide-react';
 import {
   formatINR,
   formatMonthShort,
+  getLocalTodayIso,
   type FuelInsights,
 } from '../domain/financeMath';
 
 interface Props {
   fuel: FuelInsights;
   onAddFuel: () => void;
+  onEditFuel: (
+    fuelId: string,
+    patch: { date: string; odo: number; fTrip: number; amount: number; rate: number }
+  ) => void;
   onDeleteFuel: (fuelId: string) => void;
 }
 
-export function FuelView({ fuel, onAddFuel, onDeleteFuel }: Props) {
+export function FuelView({ fuel, onAddFuel, onEditFuel, onDeleteFuel }: Props) {
   const [viewMode, setViewMode] = useState<'refuels' | 'monthly'>('refuels');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDate, setEditDate] = useState('');
+  const [editOdo, setEditOdo] = useState('');
+  const [editFTrip, setEditFTrip] = useState('');
+  const [editAmt, setEditAmt] = useState('');
+  const [editRate, setEditRate] = useState('');
 
   const chartData = fuel.segments
     .filter((s) => s.mileage !== undefined && !s.isOutlier)
@@ -198,8 +209,101 @@ export function FuelView({ fuel, onAddFuel, onDeleteFuel }: Props) {
                 seg.mileage !== undefined &&
                 fuel.avgMileage > 0 &&
                 seg.mileage >= fuel.avgMileage;
+              const isEditing = editingId === seg.id;
               return (
                 <div key={seg.id} className="card p-4">
+                  {isEditing ? (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] text-muted block mb-0.5">Date</label>
+                          <input
+                            type="date"
+                            value={editDate}
+                            onChange={(e) => setEditDate(e.target.value)}
+                            className="surface-muted w-full rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-muted block mb-0.5">Odometer (km)</label>
+                          <input
+                            type="number"
+                            value={editOdo}
+                            onChange={(e) => setEditOdo(e.target.value)}
+                            className="surface-muted w-full rounded-lg px-2.5 py-1.5 text-xs font-semibold tabular outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="text-[10px] text-muted block mb-0.5">Amount (₹)</label>
+                          <input
+                            type="number"
+                            value={editAmt}
+                            onChange={(e) => setEditAmt(e.target.value)}
+                            className="surface-muted w-full rounded-lg px-2.5 py-1.5 text-xs font-semibold tabular outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-muted block mb-0.5">Rate/L</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={editRate}
+                            onChange={(e) => setEditRate(e.target.value)}
+                            className="surface-muted w-full rounded-lg px-2.5 py-1.5 text-xs tabular outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-muted block mb-0.5">F-Trip</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={editFTrip}
+                            onChange={(e) => setEditFTrip(e.target.value)}
+                            className="surface-muted w-full rounded-lg px-2.5 py-1.5 text-xs tabular outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="surface-muted rounded-lg px-3 py-1.5 text-xs font-medium"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const odo = parseFloat(editOdo);
+                            const amt = parseFloat(editAmt);
+                            const rate = parseFloat(editRate);
+                            const fTrip = parseFloat(editFTrip) || 0;
+                            if (
+                              Number.isFinite(odo) && odo > 0 &&
+                              Number.isFinite(amt) && amt > 0 &&
+                              Number.isFinite(rate) && rate > 0
+                            ) {
+                              onEditFuel(seg.id, {
+                                date: editDate || getLocalTodayIso(),
+                                odo,
+                                fTrip,
+                                amount: amt,
+                                rate,
+                              });
+                              setEditingId(null);
+                            }
+                          }}
+                          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                          style={{ background: 'var(--ok)' }}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 text-sm font-semibold tabular">
@@ -272,15 +376,34 @@ export function FuelView({ fuel, onAddFuel, onDeleteFuel }: Props) {
                         ? `+${seg.distance} km · ₹${seg.costPerKm}/km`
                         : 'Initial baseline reading'}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteFuel(seg.id)}
-                      className="inline-flex items-center gap-1 text-muted hover:text-red-500 transition"
-                      aria-label="Delete fuel log"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(seg.id);
+                          setEditDate(seg.isoDate || getLocalTodayIso());
+                          setEditOdo(String(seg.odo));
+                          setEditFTrip(String(seg.fTrip));
+                          setEditAmt(String(seg.amount));
+                          setEditRate(String(seg.rate));
+                        }}
+                        className="inline-flex items-center gap-1 text-muted hover:opacity-80 transition"
+                        aria-label="Edit fuel log"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteFuel(seg.id)}
+                        className="inline-flex items-center gap-1 text-muted hover:text-red-500 transition"
+                        aria-label="Delete fuel log"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
+                    </>
+                  )}
                 </div>
               );
             })}

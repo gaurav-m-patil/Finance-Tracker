@@ -124,9 +124,11 @@ export function calculateSalaryInsights(salaryRecords: SalaryRecord[]): SalaryIn
 export interface FuelSegment {
   id: string;
   isoMonth: IsoMonth;
+  isoDate?: string;
   dateLabel: string;
   prevOdo?: number;
   odo: number;
+  fTrip: number;
   amount: number;
   rate: number;
   liters: number;
@@ -235,9 +237,11 @@ export function calculateFuelMileage(
       segments.push({
         id: curr.id,
         isoMonth: curr.isoMonth,
+        isoDate: curr.isoDate,
         dateLabel: curr.dateRaw || curr.isoDate || curr.isoMonth,
         prevOdo,
         odo: curr.odo,
+        fTrip: curr.fTrip || 0,
         amount: curr.amount,
         rate: curr.rate,
         liters: currLiters,

@@ -394,6 +394,49 @@ export function App() {
     showToast('Fuel entry saved', () => commitOverlay(prev));
   };
 
+  const handleEditFuel = (
+    fuelId: string,
+    patch: { date: string; odo: number; fTrip: number; amount: number; rate: number }
+  ) => {
+    const duplicate = vm.fuelAllTime.segments.some(
+      (s) => s.id !== fuelId && s.odo === patch.odo
+    );
+    if (duplicate) {
+      showToast(`Odometer ${patch.odo} km already exists`);
+      return;
+    }
+    const existingOverlay = overlay.fuelLogs.find((f) => f.id === fuelId);
+    const updatedRecord = {
+      id: fuelId,
+      isoMonth: patch.date.slice(0, 7),
+      dateRaw: patch.date,
+      isoDate: patch.date,
+      odo: patch.odo,
+      fTrip: patch.fTrip,
+      trueReserveOdo: patch.odo - patch.fTrip,
+      amount: patch.amount,
+      rate: patch.rate,
+      liters: Number((patch.amount / patch.rate).toFixed(2)),
+      createdAt: existingOverlay?.createdAt ?? new Date().toISOString(),
+    };
+    commitOverlay((curr) => ({
+      ...curr,
+      fuelLogs: [
+        ...curr.fuelLogs.filter((f) => f.id !== fuelId),
+        updatedRecord,
+      ],
+      deletedFuelIds: (curr.deletedFuelIds ?? []).filter((id) => id !== fuelId),
+    }));
+    showToast('Fuel entry updated', () => {
+      commitOverlay((curr) => ({
+        ...curr,
+        fuelLogs: existingOverlay
+          ? [...curr.fuelLogs.filter((f) => f.id !== fuelId), existingOverlay]
+          : curr.fuelLogs.filter((f) => f.id !== fuelId),
+      }));
+    });
+  };
+
   const handleDeleteFuel = (fuelId: string) => {
     // Retain record under deletedFuelIds so Trash Restore can recover user-added fuel logs
     commitOverlay((curr) => ({
@@ -718,6 +761,7 @@ export function App() {
               setQuickAddMode('fuel');
               setQuickAddOpen(true);
             }}
+            onEditFuel={handleEditFuel}
             onDeleteFuel={handleDeleteFuel}
           />
         )}

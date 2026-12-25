@@ -18,12 +18,12 @@ import {
   saveCachedOverlay,
 } from './localCache';
 
-/** Read-only source collection (NEVER written to by v4) */
+/** Legacy read-only source collection (also hosts reserved fincenter_app_state doc) */
 export const LEGACY_COLLECTION = 'GP_FCC_finance';
 
-/** Isolated shadow collection for all v4 writes */
-export const V4_OVERLAY_COLLECTION = 'GP_FCC_v4_overlay';
-const V4_OVERLAY_DOC_ID = 'main_state';
+/** Reserved app-state doc inside GP_FCC_finance (allowed by existing Firestore rules) */
+export const V4_OVERLAY_COLLECTION = 'GP_FCC_finance';
+const V4_OVERLAY_DOC_ID = 'fincenter_app_state';
 
 const FIREBASE_CONFIG = {
   apiKey: atob('QUl6YVN5RGRwcUFIRlJCQWliN3dYRmczZmcySUNrWFVFZTlIV184'),
@@ -110,36 +110,112 @@ export function subscribeLegacyReadOnly(
   };
 }
 
+function mergeById<T extends { id: string }>(remote: T[] = [], local: T[] = []): T[] {
+  const map = new Map<string, T>();
+  for (const item of local) map.set(item.id, item);
+  for (const item of remote) map.set(item.id, item);
+  return Array.from(map.values());
+}
+
 export function subscribeV4Overlay(
   onData: (overlay: V4OverlayState) => void
 ): () => void {
-  onData(loadCachedOverlay());
+  const initialLocal = loadCachedOverlay();
+  onData(initialLocal);
   const firestore = ensureFirestore();
   if (!firestore) return () => {};
+
+  let didMigrateLocal = false;
 
   const unsub = onSnapshot(
     doc(firestore, V4_OVERLAY_COLLECTION, V4_OVERLAY_DOC_ID),
     (snap) => {
-      if (!snap.exists()) return;
+      const localNow = loadCachedOverlay();
+      if (!snap.exists()) {
+        // First time syncing: push any local-only phone edits up to cloud automatically
+        if (
+          !didMigrateLocal &&
+          (localNow.transactions.length > 0 ||
+            localNow.obligations.length > 0 ||
+            localNow.fuelLogs.length > 0 ||
+            (localNow.salaryRecords?.length ?? 0) > 0)
+        ) {
+          didMigrateLocal = true;
+          void saveV4Overlay(localNow);
+        }
+        return;
+      }
+
       const remote = snap.data() as Partial<V4OverlayState>;
-      const merged: V4OverlayState = {
-        ...loadCachedOverlay(),
-        ...remote,
-        transactions: remote.transactions ?? [],
-        obligations: remote.obligations ?? [],
-        fuelLogs: remote.fuelLogs ?? [],
-        salaryRecords: remote.salaryRecords ?? [],
-        deletedSalaryIds: remote.deletedSalaryIds ?? [],
-        deletedFuelIds: remote.deletedFuelIds ?? [],
-        reconciliationDecisions: remote.reconciliationDecisions ?? {},
-        legacySettlementOverrides: remote.legacySettlementOverrides ?? {},
-        hideLegacyObligations: remote.hideLegacyObligations ?? true,
-      };
+      const localUpdated = localNow.updatedAt ?? '';
+      const remoteUpdated = remote.updatedAt ?? '';
+
+      // If local device has records not yet present in cloud (from earlier permission-denied period), merge them safely
+      const hasLocalOnlyObl = localNow.obligations.some(
+        (lo) => !(remote.obligations ?? []).some((ro) => ro.id === lo.id)
+      );
+      const hasLocalOnlyTx = localNow.transactions.some(
+        (lt) => !(remote.transactions ?? []).some((rt) => rt.id === lt.id)
+      );
+      const hasLocalOnlyFuel = localNow.fuelLogs.some(
+        (lf) => !(remote.fuelLogs ?? []).some((rf) => rf.id === lf.id)
+      );
+      const hasLocalOnlySal = (localNow.salaryRecords ?? []).some(
+        (ls) => !(remote.salaryRecords ?? []).some((rs) => rs.id === ls.id)
+      );
+      const needsPushBack =
+        !didMigrateLocal &&
+        localUpdated > remoteUpdated &&
+        (hasLocalOnlyObl || hasLocalOnlyTx || hasLocalOnlyFuel || hasLocalOnlySal);
+
+      const merged: V4OverlayState = needsPushBack
+        ? {
+            ...localNow,
+            ...remote,
+            transactions: mergeById(remote.transactions, localNow.transactions),
+            obligations: mergeById(remote.obligations, localNow.obligations),
+            fuelLogs: mergeById(remote.fuelLogs, localNow.fuelLogs),
+            salaryRecords: mergeById(remote.salaryRecords, localNow.salaryRecords),
+            deletedSalaryIds: Array.from(
+              new Set([...(remote.deletedSalaryIds ?? []), ...(localNow.deletedSalaryIds ?? [])])
+            ),
+            deletedFuelIds: Array.from(
+              new Set([...(remote.deletedFuelIds ?? []), ...(localNow.deletedFuelIds ?? [])])
+            ),
+            reconciliationDecisions: {
+              ...(localNow.reconciliationDecisions ?? {}),
+              ...(remote.reconciliationDecisions ?? {}),
+            },
+            legacySettlementOverrides: {
+              ...(localNow.legacySettlementOverrides ?? {}),
+              ...(remote.legacySettlementOverrides ?? {}),
+            },
+            hideLegacyObligations: remote.hideLegacyObligations ?? true,
+          }
+        : {
+            ...localNow,
+            ...remote,
+            transactions: remote.transactions ?? [],
+            obligations: remote.obligations ?? [],
+            fuelLogs: remote.fuelLogs ?? [],
+            salaryRecords: remote.salaryRecords ?? [],
+            deletedSalaryIds: remote.deletedSalaryIds ?? [],
+            deletedFuelIds: remote.deletedFuelIds ?? [],
+            reconciliationDecisions: remote.reconciliationDecisions ?? {},
+            legacySettlementOverrides: remote.legacySettlementOverrides ?? {},
+            hideLegacyObligations: remote.hideLegacyObligations ?? true,
+          };
+
       saveCachedOverlay(merged);
       onData(merged);
+
+      if (needsPushBack) {
+        didMigrateLocal = true;
+        void saveV4Overlay(merged);
+      }
     },
-    () => {
-      // Keep local overlay silently if shadow collection rules deny or offline
+    (err) => {
+      console.warn('[FinCenter] Cloud state listener error:', err);
     }
   );
   return () => unsub();
@@ -162,10 +238,12 @@ export function stripUndefined<T>(value: T): T {
   return value;
 }
 
-/** Writes ONLY to GP_FCC_v4_overlay — NEVER touches GP_FCC_finance. Returns true if cloud write succeeded. */
+/** Writes ONLY to reserved fincenter_app_state doc inside GP_FCC_finance. Returns true if cloud write succeeded. */
 export async function saveV4Overlay(next: V4OverlayState): Promise<boolean> {
-  const stamped: V4OverlayState = stripUndefined({
+  const stamped = stripUndefined({
     ...next,
+    entityType: 'AppState',
+    docId: V4_OVERLAY_DOC_ID,
     updatedAt: new Date().toISOString(),
   });
   saveCachedOverlay(stamped);

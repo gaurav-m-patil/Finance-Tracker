@@ -217,6 +217,11 @@ export function adaptLegacyFirestoreDocs(
   for (const { id, data } of docs) {
     const entityType = String(data.entityType ?? '');
 
+    // Reserved cloud sync doc for FinCenter app state (never treat as legacy financial record)
+    if (id === 'fincenter_app_state' || entityType === 'AppState') {
+      continue;
+    }
+
     // Salary
     if (entityType === 'Salary' || id.startsWith('salary_') || data.totalEarnings !== undefined) {
       const parsed = parseMonthYear(data.isoMonth ?? data.monthYear ?? id);

@@ -147,10 +147,9 @@ export function subscribeV4Overlay(
       }
 
       const remote = snap.data() as Partial<V4OverlayState>;
-      const localUpdated = localNow.updatedAt ?? '';
-      const remoteUpdated = remote.updatedAt ?? '';
 
-      // If local device has records not yet present in cloud (from earlier permission-denied period), merge them safely
+      // Always rescue & union-merge any local-only records present on this device (from before cloud sync was fixed)
+      // Do NOT gate on localUpdated > remoteUpdated, because cloud seeding may have a newer timestamp.
       const hasLocalOnlyObl = localNow.obligations.some(
         (lo) => !(remote.obligations ?? []).some((ro) => ro.id === lo.id)
       );
@@ -165,7 +164,6 @@ export function subscribeV4Overlay(
       );
       const needsPushBack =
         !didMigrateLocal &&
-        localUpdated > remoteUpdated &&
         (hasLocalOnlyObl || hasLocalOnlyTx || hasLocalOnlyFuel || hasLocalOnlySal);
 
       const merged: V4OverlayState = needsPushBack
